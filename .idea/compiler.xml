@@ -9,6 +9,7 @@
         <outputRelativeToContentRoot value="true" />
         <module name="product" />
         <module name="coupon" />
+        <module name="common" />
         <module name="ware" />
         <module name="renren-fast" />
         <module name="menber" />
