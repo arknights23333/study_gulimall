@@ -1,1 +1,27 @@
+# Maven
 **/target/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (前端)
+**/node_modules/
+**/dist/
+
+# Package
+*.jar
+*.war
+*.ear

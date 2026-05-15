@@ -2,14 +2,18 @@
 <project version="4">
   <component name="CompilerConfiguration">
     <annotationProcessing>
+      <profile default="true" name="Default" enabled="true" />
       <profile name="Maven default annotation processors profile" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="product" />
-        <module name="ware" />
-        <module name="menber" />
         <module name="coupon" />
+        <module name="ware" />
+        <module name="renren-fast" />
+        <module name="menber" />
+        <module name="gulimall-order" />
+        <module name="renren-generator" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
@@ -19,10 +23,13 @@
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="coupon" options="-parameters" />
+      <module name="gulimall-order" options="-parameters" />
       <module name="menber" options="-parameters" />
       <module name="order" options="-parameters" />
       <module name="product" options="-parameters" />
-      <module name="study_gulimall" options="-parameters" />
+      <module name="renren-fast" options="-parameters" />
+      <module name="renren-generator" options="-parameters" />
+      <module name="study_gulimall" options="" />
       <module name="ware" options="-parameters" />
     </option>
   </component>
