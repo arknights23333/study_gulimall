@@ -8,8 +8,8 @@
 
 package com.common.validator;
 
-import io.renren.common.exception.RRException;
-import io.renren.common.utils.Constant;
+import com.common.utils.RRException;
+import com.common.utils.Constant;
 
 import javax.validation.ConstraintViolation;
 import javax.validation.Validation;
