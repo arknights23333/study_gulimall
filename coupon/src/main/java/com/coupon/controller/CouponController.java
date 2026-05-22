@@ -34,6 +34,15 @@ public class CouponController {
     /**
      * 列表
      */
+    @RequestMapping("menber/list")
+    public R membercoupons()
+    {
+        CouponEntity C=new CouponEntity();
+        C.setCouponName("曼巴out！");
+        return R.ok().put("coupon",Arrays.asList(C));
+    }
+
+
     @RequestMapping("/list")
     // @RequiresPermissions("coupon:coupon:list")
     public R list(@RequestParam Map<String, Object> params){
