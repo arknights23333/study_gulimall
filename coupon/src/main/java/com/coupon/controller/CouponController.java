@@ -34,6 +34,9 @@ public class CouponController {
     /**
      * 列表
      */
+
+
+
     @RequestMapping("menber/list")
     public R membercoupons()
     {
