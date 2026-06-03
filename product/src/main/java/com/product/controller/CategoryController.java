@@ -1,6 +1,7 @@
 package com.product.controller;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -31,6 +32,12 @@ public class CategoryController {
     @Autowired
     private CategoryService categoryService;
 
+    //new :查出所有分类和子分类，以树形结构组装
+    @RequestMapping("/list/tree")
+    public R list_tree(){
+        List<CategoryEntity> entities =categoryService.ListWithTree();
+        return R.ok().put("data", entities);
+    }
     /**
      * 列表
      */
