@@ -30,7 +30,11 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryDao, CategoryEntity
 
         return new PageUtils(page);
     }
-
+    @Override
+    public void removeMenuByIds(List<Long> list) {
+        //TODO检查删除的菜单是否有儿子
+    baseMapper.deleteBatchIds(list);
+    }
     @Override
     public List<CategoryEntity> ListWithTree() {
 
@@ -49,6 +53,8 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryDao, CategoryEntity
 
         return level1Menus;
     }
+
+
 
     //递归查找所有菜单的子菜单
     private List<CategoryEntity> getChildrens(CategoryEntity root, List<CategoryEntity> all) {
