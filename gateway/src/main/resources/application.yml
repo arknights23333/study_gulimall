@@ -1,6 +1,6 @@
 spring:
   application:
-    name: gate-way
+    name: gateway
   cloud:
     nacos:
       discovery:
