@@ -8,6 +8,13 @@ spring:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+alibaba:
+  cloud:
+    access-key: ${OSS_ACCESS_KEY_ID}
+    secret-key: SECRET_KEY_REMOVED
+    oss:
+      endpoint: oss-cn-beijing.aliyuncs.com
+    region: cn-beijing
 
 mybatis-plus:
   mapper-locations: classpath:/mapper/**/*.xml
