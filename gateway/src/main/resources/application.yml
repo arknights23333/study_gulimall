@@ -21,6 +21,12 @@ spring:
             - Path=/api/product/**
           filters:
             - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: thirdparty-route
+          uri: lb://third-party
+          predicates:
+            - Path=/api/thirdparty/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
         - id: renren-fast-route
           uri: lb://renren-fast
           predicates:

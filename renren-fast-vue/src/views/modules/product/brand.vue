@@ -35,10 +35,14 @@
         label="品牌名">
       </el-table-column>
       <el-table-column
-        prop="logo"
         header-align="center"
         align="center"
-        label="品牌logo地址">
+        label="品牌logo"
+        width="100">
+        <template slot-scope="scope">
+          <img v-if="scope.row.logo" :src="scope.row.logo" style="width: 60px; height: 60px; object-fit: contain;">
+          <span v-else style="color: #c0c4cc;">暂无</span>
+        </template>
       </el-table-column>
       <el-table-column
         prop="descript"

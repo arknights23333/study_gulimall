@@ -25,6 +25,7 @@
         <module>renren-fast</module>
         <module>renren-generator</module>
         <module>common</module>
+        <module>thied-party</module>
     </modules>
 
     <properties>

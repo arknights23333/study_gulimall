@@ -36,17 +36,10 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-
         <dependency>
-            <groupId>com.alibaba.cloud</groupId>
-            <artifactId>aliyun-oss-spring-boot-starter</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        <!-- 强制指定 core 版本，解决 aliyun-sdk-oss:3.1.0 带入的 3.4.0 与 AliCloudSdk 不兼容问题 -->
-        <dependency>
-            <groupId>com.aliyun</groupId>
-            <artifactId>aliyun-java-sdk-core</artifactId>
-            <version>4.5.7</version>
+            <groupId>com</groupId>
+            <artifactId>gulimall-third-party</artifactId>
+            <version>${project.version}</version>
         </dependency>
     </dependencies>
 

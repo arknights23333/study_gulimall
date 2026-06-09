@@ -14,6 +14,7 @@
         <module name="gulimall-member" />
         <module name="gulimall-ware" />
         <module name="gulimall-gateway" />
+        <module name="thied-party" />
         <module name="gulimall-product" />
         <module name="renren-generator" />
       </profile>
@@ -30,6 +31,7 @@
       <module name="gulimall-ware" options="-parameters" />
       <module name="renren-fast" options="-parameters" />
       <module name="renren-generator" options="-parameters" />
+      <module name="thied-party" options="-parameters" />
     </option>
   </component>
 </project>
