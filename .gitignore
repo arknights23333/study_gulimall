@@ -31,6 +31,12 @@ Thumbs.db
 renren.zip
 逆向工程生成的代码
 spring.md
-vue2-vs-vue3-directives.md
+vue2-vs-vue-directives.md
 vue-demo.html
 谷粒商城视频目录.md
+
+# 学习文档（暂不纳入版本控制）
+docs/
+/前端商城接口文档.md
+/后台管理系统接口文档.md
+/vue2-vs-vue3-directives.md

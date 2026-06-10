@@ -178,7 +178,7 @@
       handleShowStatusChange (row) {
         const newVal = row.showStatusSwitch ? 1 : 0
         this.$http({
-          url: this.$http.adornUrl(`/product/brand/update`),
+          url: this.$http.adornUrl(`/product/brand/update/status`),
           method: 'post',
           data: this.$http.adornData({
             brandId: row.brandId,

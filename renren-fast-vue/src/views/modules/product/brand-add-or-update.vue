@@ -60,7 +60,7 @@
             { required: true, message: '品牌名不能为空', trigger: 'blur' }
           ],
           logo: [
-            { required: true, message: '品牌logo地址不能为空', trigger: 'blur' }
+            { required: true, message: '品牌logo地址不能为空', trigger: 'change' }
           ],
           descript: [
             { required: true, message: '介绍不能为空', trigger: 'blur' }
@@ -69,10 +69,32 @@
             { required: true, message: '显示状态[0-不显示；1-显示]不能为空', trigger: 'blur' }
           ],
           firstLetter: [
-            { required: true, message: '检索首字母不能为空', trigger: 'blur' }
+            { required: true, message: '检索首字母不能为空', trigger: 'blur' },
+            {
+              validator: (rule, value, callback) => {
+                if (!value) callback()
+                if (!/^[A-Za-z]$/.test(value)) {
+                  callback(new Error('只能输入一个英文字母'))
+                } else {
+                  callback()
+                }
+              },
+              trigger: 'blur'
+            }
           ],
           sort: [
-            { required: true, message: '排序不能为空', trigger: 'blur' }
+            { required: true, message: '排序不能为空', trigger: 'blur' },
+            {
+              validator: (rule, value, callback) => {
+                if (value === '' || value == null) callback()
+                if (Number(value) < 0) {
+                  callback(new Error('排序不能为负数'))
+                } else {
+                  callback()
+                }
+              },
+              trigger: 'blur'
+            }
           ]
         }
       }

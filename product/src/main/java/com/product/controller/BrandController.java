@@ -1,20 +1,27 @@
 package com.product.controller;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.springframework.validation.annotation.Validated;
+
 import com.product.entity.BrandEntity;
 import com.product.service.BrandService;
 import com.common.utils.PageUtils;
 import com.common.utils.R;
+import com.common.valid.AddGroup;
+import com.common.valid.UpdateGroup;
+import com.common.valid.UpdateStatusGroup;
 
 
 
@@ -59,10 +66,9 @@ public class BrandController {
      */
     @RequestMapping("/save")
     // @RequiresPermissions("product:brand:save")
-    public R save(@RequestBody BrandEntity brand){
-		brandService.save(brand);
-
-        return R.ok();
+    public R save(@Validated(AddGroup.class) @RequestBody BrandEntity brand){
+            brandService.save(brand);
+            return R.ok();
     }
 
     /**
@@ -70,9 +76,18 @@ public class BrandController {
      */
     @RequestMapping("/update")
     // @RequiresPermissions("product:brand:update")
-    public R update(@RequestBody BrandEntity brand){
+    public R update(@Validated(UpdateGroup.class) @RequestBody BrandEntity brand){
 		brandService.updateById(brand);
+        return R.ok();
+    }
 
+    /**
+     * 修改显示状态
+     */
+    @RequestMapping("/update/status")
+    // @RequiresPermissions("product:brand:update")
+    public R updateStatus(@Validated(UpdateStatusGroup.class) @RequestBody BrandEntity brand){
+        brandService.updateById(brand);
         return R.ok();
     }
 
