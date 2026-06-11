@@ -1,7 +1,9 @@
 package com.product.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -16,10 +18,15 @@ import com.common.utils.Query;
 import com.product.dao.CategoryDao;
 import com.product.entity.CategoryEntity;
 import com.product.service.CategoryService;
+import com.product.service.CategoryBrandRelationService;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service("categoryService")
 public class CategoryServiceImpl extends ServiceImpl<CategoryDao, CategoryEntity> implements CategoryService {
+
+    @Autowired
+    private CategoryBrandRelationService categoryBrandRelationService;
 
     @Override
     public PageUtils queryPage(Map<String, Object> params) {
@@ -34,6 +41,28 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryDao, CategoryEntity
     public void removeMenuByIds(List<Long> list) {
         //TODO检查删除的菜单是否有儿子
     baseMapper.deleteBatchIds(list);
+    }
+
+    @Override
+    public Long[] findCategortyPath(Long cateID) {
+        List<Long> paths = new ArrayList<>();
+        List<Long> ParentPath =findParentPath(cateID,paths);
+
+        Collections.reverse(ParentPath);
+
+        return ParentPath.toArray(new Long[ParentPath.size()]);
+    }
+
+    private  List<Long> findParentPath(Long catelogId,List<Long> Path)
+    {
+        Path.add(catelogId);
+        CategoryEntity c=this.getById(catelogId);
+
+        if(c.getParentCid()!=0)
+            {
+                findParentPath(c.getParentCid(),Path);
+            }
+        return Path;
     }
     @Override
     public List<CategoryEntity> ListWithTree() {
@@ -70,5 +99,10 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryDao, CategoryEntity
 
         return children;
     }
-
+    @Transactional
+    @Override
+    public void updateCascade(CategoryEntity category) {
+        this.updateById(category);
+        categoryBrandRelationService.updateCategory(category.getCatId(), category.getName());
+    }
 }

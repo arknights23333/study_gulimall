@@ -21,5 +21,9 @@ public interface CategoryService extends IService<CategoryEntity> {
     List<CategoryEntity> ListWithTree();
 
     void removeMenuByIds(List<Long> list);
+
+    Long[] findCategortyPath(Long cateID);
+
+    void updateCascade(CategoryEntity category);
 }
 

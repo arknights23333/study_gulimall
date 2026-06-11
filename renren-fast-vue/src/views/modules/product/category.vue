@@ -1,676 +1,383 @@
 <template>
-  <div class="mod-category">
-    <div class="toolbar">
-      <el-switch
-        v-model="dragEnabled"
-        active-text="拖拽模式"
-        inactive-text="拖拽模式"
-      />
-      <el-button
-        v-if="dragEnabled && hasPendingDrag"
-        type="primary"
-        size="small"
-        icon="el-icon-upload2"
-        :loading="saveAllLoading"
-        @click="saveAllDrags"
-        style="margin-left: 12px"
-      >一键保存</el-button>
-      <el-tag
-        v-if="dragEnabled && hasPendingDrag"
-        type="warning"
-        size="small"
-        style="margin-left: 8px"
-      >有未保存的更改</el-tag>
-      <el-button
-        v-if="checkedCount > 0"
-        type="danger"
-        size="small"
-        icon="el-icon-delete"
-        :loading="batchDeleteLoading"
-        @click="handleBatchDelete"
-        style="margin-left: 12px"
-      >批量删除 ({{ checkedCount }})</el-button>
-    </div>
+  <div>
+    <el-switch v-model="draggable" active-text="开启拖拽" inactive-text="关闭拖拽"></el-switch>
+    <el-button v-if="draggable" @click="batchSave">批量保存</el-button>
+    <el-button type="danger" @click="batchDelete">批量删除</el-button>
     <el-tree
-      ref="categoryTree"
       :data="menus"
       :props="defaultProps"
-      node-key="catId"
-      show-checkbox
       :expand-on-click-node="false"
-      highlight-current
-      :draggable="dragEnabled"
+      show-checkbox
+      node-key="catId"
+      :default-expanded-keys="expandedKey"
+      :draggable="draggable"
       :allow-drop="allowDrop"
       @node-drop="handleDrop"
-      @check="handleCheck"
-      :filter-node-method="filterNode"
+      ref="menuTree"
     >
       <span class="custom-tree-node" slot-scope="{ node, data }">
-        <span :class="['tree-label', 'level-' + node.level]">
-          <i :class="levelIcon(node.level)"></i>
-          {{ node.label }}
-        </span>
-        <span class="tree-actions">
-          <!-- 只有一级、二级节点才显示追加 -->
+        <span>{{ node.label }}</span>
+        <span>
           <el-button
-            v-if="node.level <= 2"
+            v-if="node.level <=2"
             type="text"
             size="mini"
-            icon="el-icon-plus"
-            @click.stop="append(node, data)"
-          >追加</el-button>
-          <!-- 所有节点都可编辑 -->
+            @click="() => append(data)"
+          >Append</el-button>
+          <el-button type="text" size="mini" @click="edit(data)">edit</el-button>
           <el-button
+            v-if="node.childNodes.length==0"
             type="text"
             size="mini"
-            icon="el-icon-edit"
-            @click.stop="edit(data)"
-          >编辑</el-button>
-          <!-- 没有子节点才显示删除 -->
-          <el-button
-            v-if="!data.children || data.children.length === 0"
-            type="text"
-            size="mini"
-            icon="el-icon-delete"
-            style="color: #F56C6C"
-            @click.stop="remove(node, data)"
-          >删除</el-button>
+            @click="() => remove(node, data)"
+          >Delete</el-button>
         </span>
       </span>
     </el-tree>
 
-    <!-- ========== 编辑弹窗 ========== -->
     <el-dialog
-      :title="dialogTitle"
+      :title="title"
       :visible.sync="dialogVisible"
-      width="500px"
+      width="30%"
       :close-on-click-modal="false"
     >
-      <el-form
-        ref="editForm"
-        :model="editForm"
-        :rules="editRules"
-        label-width="100px"
-      >
-        <el-form-item label="分类名称" prop="name">
-          <el-input v-model="editForm.name" placeholder="请输入分类名称" />
+      <el-form :model="category">
+        <el-form-item label="分类名称">
+          <el-input v-model="category.name" autocomplete="off"></el-input>
         </el-form-item>
-        <el-form-item label="图标" prop="icon">
-          <el-input v-model="editForm.icon" placeholder="如 el-icon-folder" />
+        <el-form-item label="图标">
+          <el-input v-model="category.icon" autocomplete="off"></el-input>
         </el-form-item>
-        <el-form-item label="计量单位" prop="productUnit">
-          <el-input v-model="editForm.productUnit" placeholder="如 台、件、个" />
-        </el-form-item>
-        <el-form-item label="排序" prop="sort">
-          <el-input-number
-            v-model="editForm.sort"
-            :min="0"
-            :max="9999"
-            controls-position="right"
-          />
+        <el-form-item label="计量单位">
+          <el-input v-model="category.productUnit" autocomplete="off"></el-input>
         </el-form-item>
       </el-form>
       <span slot="footer" class="dialog-footer">
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitEdit" :loading="submitLoading">保存</el-button>
-      </span>
-    </el-dialog>
-
-    <!-- ========== 批量删除确认弹窗 ========== -->
-    <el-dialog
-      title="批量删除确认"
-      :visible.sync="batchDeleteVisible"
-      width="480px"
-      :close-on-click-modal="false"
-    >
-      <div style="margin-bottom: 10px">
-        <el-alert
-          title="确认逻辑删除以下分类？勾选父节点时其子节点也会一并删除。"
-          type="warning"
-          :closable="false"
-          show-icon
-        />
-      </div>
-      <div
-        style="max-height:300px;overflow-y:auto;padding:10px;background:#f5f5f5;border-radius:4px;font-size:13px;line-height:1.8"
-      >
-        <div v-if="!batchDeleteExpanded">
-          <div v-for="n in batchDeleteNodes.slice(0, 10)" :key="n.catId">
-            [ID:{{ n.catId }}] {{ n.name }}
-          </div>
-          <div v-if="batchDeleteNodes.length > 10" style="color:#999;margin-top:6px">
-            ... 等共 {{ batchDeleteNodes.length }} 个分类
-            <el-button type="text" size="mini" @click="batchDeleteExpanded = true">展开全部</el-button>
-          </div>
-        </div>
-        <div v-else>
-          <div v-for="n in batchDeleteNodes" :key="n.catId">
-            [ID:{{ n.catId }}] {{ n.name }}
-          </div>
-          <div style="color:#999;margin-top:6px">
-            <el-button type="text" size="mini" @click="batchDeleteExpanded = false">收起</el-button>
-          </div>
-        </div>
-      </div>
-      <span slot="footer" class="dialog-footer">
-        <el-button @click="batchDeleteVisible = false">取消</el-button>
-        <el-button type="danger" @click="confirmBatchDelete" :loading="batchDeleteLoading">确定删除</el-button>
+        <el-button @click="dialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="submitData">确 定</el-button>
       </span>
     </el-dialog>
   </div>
 </template>
 
 <script>
+//这里可以导入其他文件（比如：组件，工具js，第三方插件js，json文件，图片文件等等）
+//例如：import 《组件名称》 from '《组件路径》';
+
 export default {
-  data () {
+  //import引入的组件需要注入到对象中才能使用
+  components: {},
+  props: {},
+  data() {
     return {
-      menus: [],
-      dragEnabled: false,
-      hasPendingDrag: false,
-      saveAllLoading: false,
-      checkedCount: 0,
-      batchDeleteLoading: false,
-      batchDeleteVisible: false,
-      batchDeleteNodes: [],
-      batchDeleteExpanded: false,
-      defaultProps: {
-        children: 'children',
-        label: 'name'
-      },
-      // 编辑弹窗
-      dialogVisible: false,
-      dialogTitle: '编辑分类',
-      submitLoading: false,
-      editForm: {
-        catId: null,
-        name: '',
-        icon: '',
-        productUnit: '',
+      pCid: [],
+      draggable: false,
+      updateNodes: [],
+      maxLevel: 0,
+      title: "",
+      dialogType: "", //edit,add
+      category: {
+        name: "",
+        parentCid: 0,
+        catLevel: 0,
+        showStatus: 1,
         sort: 0,
-        showStatus: 1
+        productUnit: "",
+        icon: "",
+        catId: null
       },
-      editRules: {
-        name: [
-          { required: true, message: '分类名称不能为空', trigger: 'blur' }
-        ]
+      dialogVisible: false,
+      menus: [],
+      expandedKey: [],
+      defaultProps: {
+        children: "children",
+        label: "name"
       }
-    }
+    };
   },
 
+  //计算属性 类似于data概念
+  computed: {},
+  //监控data中的数据变化
+  watch: {},
+  //方法集合
   methods: {
-    // ========== 获取分类树 ==========
-    getCategoryTree () {
-      return this.$http({
-        url: this.$http.adornUrl('/product/category/list/tree'),
-        method: 'get'
-      }).then(({ data }) => {
-        if (data && data.code === 0) {
-          this.menus = data.data
-          console.log('获取三级分类成功', data.data)
-        } else {
-          this.$message.error(data.msg || '获取分类失败')
-        }
-      }).catch(err => {
-        this.$message.error('请求三级分类异常')
-        console.error(err)
-      })
-    },
-
-    // ========== 保存当前已展开的节点 ==========
-    saveExpandedKeys () {
-      const tree = this.$refs.categoryTree
-      if (!tree || !tree.store) return []
-      const keys = []
-      const walk = (list) => {
-        list.forEach(item => {
-          const node = tree.store.nodesMap[item.catId]
-          if (node && node.expanded) keys.push(item.catId)
-          if (item.children && item.children.length) {
-            walk(item.children)
-          }
-        })
-      }
-      walk(this.menus)
-      return keys
-    },
-
-    // ========== 恢复已展开的节点 ==========
-    restoreExpandedKeys (keys) {
-      this.$nextTick(() => {
-        const tree = this.$refs.categoryTree
-        if (!tree || !tree.store) return
-        keys.forEach(key => {
-          const node = tree.store.nodesMap[key]
-          if (node) node.expand()
-        })
-      })
-    },
-
-    // ========== 追加分类 ==========
-    append (node, data) {
-      this.$prompt('请输入新分类名称', '追加分类', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        inputPattern: /\S/,
-        inputErrorMessage: '名称不能为空'
-      }).then(({ value }) => {
-        const expandedKeys = this.saveExpandedKeys()
-        this.$http({
-          url: this.$http.adornUrl('/product/category/save'),
-          method: 'post',
-          data: this.$http.adornData({
-            name: value,
-            parentCid: data.catId,
-            catLevel: node.level + 1,
-            showStatus: 1,
-            sort: 0
-          }, false)
-        }).then(({ data }) => {
-          if (data && data.code === 0) {
-            this.$message.success('追加成功')
-            this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-          } else {
-            this.$message.error(data.msg || '追加失败')
-          }
-        }).catch(() => {
-          this.$message.error('追加请求异常')
-        })
-      }).catch(() => {})
-    },
-
-    // ========== 删除分类 ==========
-    remove (node, data) {
-      this.$confirm(`确定要删除【${data.name}】吗？该节点下无子分类`, '删除确认', {
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-        type: 'warning',
-        confirmButtonClass: 'el-button--danger'
-      }).then(() => {
-        const expandedKeys = this.saveExpandedKeys()
-        // TODO: 根据自己后端接口调整请求参数
-        this.$http({
-          url: this.$http.adornUrl('/product/category/delete'),
-          method: 'post',
-          data: this.$http.adornData([data.catId], false)
-        }).then(({ data }) => {
-          if (data && data.code === 0) {
-            this.$message.success('删除成功')
-            this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-          } else {
-            this.$message.error(data.msg || '删除失败')
-          }
-        }).catch(() => {
-          this.$message.error('删除请求异常')
-        })
-      }).catch(() => {})
-    },
-
-    // ========== 编辑分类（先回显，再修改） ==========
-    edit (data) {
-      this.dialogTitle = '编辑分类 - ' + data.name
-      this.dialogVisible = true
-      // 回显：从后端获取最新数据填充到表单
+    getMenus() {
       this.$http({
-        url: this.$http.adornUrl('/product/category/info/' + data.catId),
-        method: 'get'
+        url: this.$http.adornUrl("/product/category/list/tree"),
+        method: "get"
       }).then(({ data }) => {
-        if (data && data.code === 0) {
-          const info = data.data
-          // 用 $set 逐个赋值，确保 el-switch 等组件能够响应变化
-          this.editForm.catId = info.catId
-          this.editForm.name = info.name || ''
-          this.editForm.icon = info.icon || ''
-          this.editForm.productUnit = info.productUnit || ''
-          this.editForm.sort = info.sort != null ? info.sort : 0
-          // 清除表单校验状态
-          this.$nextTick(() => {
-            if (this.$refs.editForm) {
-              this.$refs.editForm.clearValidate()
-            }
-          })
-        } else {
-          this.$message.error('获取分类信息失败')
-          this.dialogVisible = false
-        }
-      }).catch(() => {
-        this.$message.error('获取分类信息异常')
-        this.dialogVisible = false
-      })
+        console.log("成功获取到菜单数据...", data.data);
+        this.menus = data.data;
+      });
     },
-
-    // ========== 提交修改 ==========
-    submitEdit () {
-      this.$refs.editForm.validate(valid => {
-        if (!valid) return
-        this.submitLoading = true
-        const expandedKeys = this.saveExpandedKeys()
-        this.$http({
-          url: this.$http.adornUrl('/product/category/update'),
-          method: 'post',
-          data: this.$http.adornData({
-            catId: this.editForm.catId,
-            name: this.editForm.name,
-            icon: this.editForm.icon,
-            productUnit: this.editForm.productUnit,
-            sort: this.editForm.sort
-          }, false)
-        }).then(({ data }) => {
-          if (data && data.code === 0) {
-            this.$message.success('修改成功')
-            this.dialogVisible = false
-            // 刷新分类树并恢复展开状态
-            this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-          } else {
-            this.$message.error(data.msg || '修改失败')
-          }
-        }).catch(() => {
-          this.$message.error('修改请求异常')
-        }).finally(() => {
-          this.submitLoading = false
+    batchDelete() {
+      let catIds = [];
+      let checkedNodes = this.$refs.menuTree.getCheckedNodes();
+      console.log("被选中的元素", checkedNodes);
+      for (let i = 0; i < checkedNodes.length; i++) {
+        catIds.push(checkedNodes[i].catId);
+      }
+      this.$confirm(`是否批量删除【${catIds}】菜单?`, "提示", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning"
+      })
+        .then(() => {
+          this.$http({
+            url: this.$http.adornUrl("/product/category/delete"),
+            method: "post",
+            data: this.$http.adornData(catIds, false)
+          }).then(({ data }) => {
+            this.$message({
+              message: "菜单批量删除成功",
+              type: "success"
+            });
+            this.getMenus();
+          });
         })
-      })
+        .catch(() => {});
     },
-
-    // ========== 拖拽规则校验 ==========
-    allowDrop (draggingNode, dropNode, type) {
-      // 1. 不能拖到自己身上
-      if (draggingNode.data.catId === dropNode.data.catId) {
-        return false
-      }
-      // 2. 不能拖到自己的子节点下（循环引用）
-      let parent = dropNode.parent
-      while (parent) {
-        if (parent.data.catId === draggingNode.data.catId) {
-          return false
-        }
-        parent = parent.parent
-      }
-      // 3. 计算拖拽后的新层级
-      let newLevel
-      if (type === 'inner') {
-        newLevel = dropNode.level + 1
+    batchSave() {
+      this.$http({
+        url: this.$http.adornUrl("/product/category/update/sort"),
+        method: "post",
+        data: this.$http.adornData(this.updateNodes, false)
+      }).then(({ data }) => {
+        this.$message({
+          message: "菜单顺序等修改成功",
+          type: "success"
+        });
+        //刷新出新的菜单
+        this.getMenus();
+        //设置需要默认展开的菜单
+        this.expandedKey = this.pCid;
+        this.updateNodes = [];
+        this.maxLevel = 0;
+        // this.pCid = 0;
+      });
+    },
+    handleDrop(draggingNode, dropNode, dropType, ev) {
+      console.log("handleDrop: ", draggingNode, dropNode, dropType);
+      //1、当前节点最新的父节点id
+      let pCid = 0;
+      let siblings = null;
+      if (dropType == "before" || dropType == "after") {
+        pCid =
+          dropNode.parent.data.catId == undefined
+            ? 0
+            : dropNode.parent.data.catId;
+        siblings = dropNode.parent.childNodes;
       } else {
-        newLevel = dropNode.level // before/after 与目标同级
+        pCid = dropNode.data.catId;
+        siblings = dropNode.childNodes;
       }
-      // 4. 层级不能超过 3
-      if (newLevel > 3) return false
-      // 5. 被拖节点子树最深层级也不能超过 3
-      const maxChildLevel = this.getMaxChildLevel(draggingNode)
-      if (newLevel + (maxChildLevel - draggingNode.level) > 3) return false
-      return true
-    },
+      this.pCid.push(pCid);
 
-    // 递归获取子树最深层级
-    getMaxChildLevel (treeNode) {
-      let max = treeNode.level
-      if (treeNode.childNodes && treeNode.childNodes.length) {
-        treeNode.childNodes.forEach(child => {
-          max = Math.max(max, this.getMaxChildLevel(child))
-        })
+      //2、当前拖拽节点的最新顺序，
+      for (let i = 0; i < siblings.length; i++) {
+        if (siblings[i].data.catId == draggingNode.data.catId) {
+          //如果遍历的是当前正在拖拽的节点
+          let catLevel = draggingNode.level;
+          if (siblings[i].level != draggingNode.level) {
+            //当前节点的层级发生变化
+            catLevel = siblings[i].level;
+            //修改他子节点的层级
+            this.updateChildNodeLevel(siblings[i]);
+          }
+          this.updateNodes.push({
+            catId: siblings[i].data.catId,
+            sort: i,
+            parentCid: pCid,
+            catLevel: catLevel
+          });
+        } else {
+          this.updateNodes.push({ catId: siblings[i].data.catId, sort: i });
+        }
       }
-      return max
+
+      //3、当前拖拽节点的最新层级
+      console.log("updateNodes", this.updateNodes);
     },
+    updateChildNodeLevel(node) {
+      if (node.childNodes.length > 0) {
+        for (let i = 0; i < node.childNodes.length; i++) {
+          var cNode = node.childNodes[i].data;
+          this.updateNodes.push({
+            catId: cNode.catId,
+            catLevel: node.childNodes[i].level
+          });
+          this.updateChildNodeLevel(node.childNodes[i]);
+        }
+      }
+    },
+    allowDrop(draggingNode, dropNode, type) {
+      //1、被拖动的当前节点以及所在的父节点总层数不能大于3
 
-    // ========== 拖拽完成回调（批量模式：只更新内存数据，不请求后端）==========
-    handleDrop (draggingNode, dropNode, dropType) {
-      let newParentCid, newCatLevel
+      //1）、被拖动的当前节点总层数
+      console.log("allowDrop:", draggingNode, dropNode, type);
+      //
+      this.countNodeLevel(draggingNode);
+      //当前正在拖动的节点+父节点所在的深度不大于3即可
+      let deep = Math.abs(this.maxLevel - draggingNode.level) + 1;
+      console.log("深度：", deep);
 
-      if (dropType === 'inner') {
-        newParentCid = dropNode.data.catId
-        newCatLevel = dropNode.level + 1
+      //   this.maxLevel
+      if (type == "inner") {
+        // console.log(
+        //   `this.maxLevel：${this.maxLevel}；draggingNode.data.catLevel：${draggingNode.data.catLevel}；dropNode.level：${dropNode.level}`
+        // );
+        return deep + dropNode.level <= 3;
       } else {
-        // 虚拟根节点的 data 是顶层数组（无 catId），真实节点的 data 才是单个实体
-        var pdata = dropNode.parent && dropNode.parent.data
-        newParentCid = (pdata && !Array.isArray(pdata)) ? pdata.catId : 0
-        newCatLevel = dropNode.level
+        return deep + dropNode.parent.level <= 3;
       }
-
-      // 同步更新被拖节点数据的 parentCid 和 catLevel（保证后续拖拽校验正确）
-      draggingNode.data.parentCid = newParentCid
-      draggingNode.data.catLevel = newCatLevel
-
-      this.hasPendingDrag = true
     },
-
-    // 从树数据中查找节点
-    findNodeInTree (treeData, catId) {
-      for (const item of treeData) {
-        if (item.catId === catId) return item
-        if (item.children && item.children.length) {
-          const found = this.findNodeInTree(item.children, catId)
-          if (found) return found
+    countNodeLevel(node) {
+      //找到所有子节点，求出最大深度
+      if (node.childNodes != null && node.childNodes.length > 0) {
+        for (let i = 0; i < node.childNodes.length; i++) {
+          if (node.childNodes[i].level > this.maxLevel) {
+            this.maxLevel = node.childNodes[i].level;
+          }
+          this.countNodeLevel(node.childNodes[i]);
         }
       }
-      return null
     },
+    edit(data) {
+      console.log("要修改的数据", data);
+      this.dialogType = "edit";
+      this.title = "修改分类";
+      this.dialogVisible = true;
 
-    // 收集拖拽后同级节点的 sort 数据（按视觉顺序）
-    // 可选参数 draggedCatId/newParentCid/newCatLevel：被拖节点需要更新 parentCid 和 catLevel 时传入
-    collectSiblingSort (parentCid, draggedCatId, newParentCid, newCatLevel) {
-      const siblings = parentCid === 0
-        ? this.menus
-        : (this.findNodeInTree(this.menus, parentCid) || {}).children || []
-
-      console.log('collectSiblingSort parentCid=' + parentCid + ' siblings.length=' + siblings.length + ' draggedCatId=' + draggedCatId + ' newParentCid=' + newParentCid + ' newCatLevel=' + newCatLevel)
-
-      return siblings.map((item, index) => {
-        const node = { catId: item.catId, sort: index }
-        if (draggedCatId !== undefined && item.catId === draggedCatId) {
-          node.parentCid = newParentCid
-          node.catLevel = newCatLevel
-        }
-        return node
-      })
-    },
-
-    // 递归收集子树所有节点的层级更新（被拖节点的所有后代）
-    collectSubtreeLevelUpdates (children, levelDelta) {
-      const updates = []
-      children.forEach(child => {
-        updates.push({ catId: child.catId, catLevel: (child.catLevel || 0) + levelDelta })
-        if (child.children && child.children.length) {
-          updates.push(...this.collectSubtreeLevelUpdates(child.children, levelDelta))
-        }
-      })
-      return updates
-    },
-
-    // ========== 一键保存所有拖拽变更 ==========
-    saveAllDrags () {
-      const expandedKeys = this.saveExpandedKeys()
-      this.saveAllLoading = true
-
-      // 从当前内存中的树数据计算所有节点的最终 parentCid / catLevel / sort
-      const updateList = this.collectAllNodes(this.menus, 0, 1)
-
-      console.log('批量保存数据', JSON.stringify(updateList, null, 2))
-
+      //发送请求获取当前节点最新的数据
       this.$http({
-        url: this.$http.adornUrl('/product/category/batch/update'),
-        method: 'post',
-        data: this.$http.adornData(updateList, false)
+        url: this.$http.adornUrl(`/product/category/info/${data.catId}`),
+        method: "get"
       }).then(({ data }) => {
-        if (data && data.code === 0) {
-          this.$message.success('批量保存成功')
-          this.hasPendingDrag = false
-        } else {
-          this.$message.error(data.msg || '批量保存失败')
-        }
-        this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-      }).catch(() => {
-        this.$message.error('批量保存请求异常')
-        this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-      }).finally(() => {
-        this.saveAllLoading = false
-      })
+        //请求成功
+        console.log("要回显的数据", data);
+        this.category.name = data.data.name;
+        this.category.catId = data.data.catId;
+        this.category.icon = data.data.icon;
+        this.category.productUnit = data.data.productUnit;
+        this.category.parentCid = data.data.parentCid;
+        this.category.catLevel = data.data.catLevel;
+        this.category.sort = data.data.sort;
+        this.category.showStatus = data.data.showStatus;
+        /**
+         *         parentCid: 0,
+        catLevel: 0,
+        showStatus: 1,
+        sort: 0,
+         */
+      });
+    },
+    append(data) {
+      console.log("append", data);
+      this.dialogType = "add";
+      this.title = "添加分类";
+      this.dialogVisible = true;
+      this.category.parentCid = data.catId;
+      this.category.catLevel = data.catLevel * 1 + 1;
+      this.category.catId = null;
+      this.category.name = "";
+      this.category.icon = "";
+      this.category.productUnit = "";
+      this.category.sort = 0;
+      this.category.showStatus = 1;
     },
 
-    // 递归收集整棵树的最终状态：parentCid / catLevel / sort
-    collectAllNodes (nodes, parentCid, catLevel) {
-      const result = []
-      nodes.forEach((item, index) => {
-        result.push({
-          catId: item.catId,
-          parentCid: parentCid,
-          catLevel: catLevel,
-          sort: index
+    submitData() {
+      if (this.dialogType == "add") {
+        this.addCategory();
+      }
+      if (this.dialogType == "edit") {
+        this.editCategory();
+      }
+    },
+    //修改三级分类数据
+    editCategory() {
+      var { catId, name, icon, productUnit } = this.category;
+      this.$http({
+        url: this.$http.adornUrl("/product/category/update"),
+        method: "post",
+        data: this.$http.adornData({ catId, name, icon, productUnit }, false)
+      }).then(({ data }) => {
+        this.$message({
+          message: "菜单修改成功",
+          type: "success"
+        });
+        //关闭对话框
+        this.dialogVisible = false;
+        //刷新出新的菜单
+        this.getMenus();
+        //设置需要默认展开的菜单
+        this.expandedKey = [this.category.parentCid];
+      });
+    },
+    //添加三级分类
+    addCategory() {
+      console.log("提交的三级分类数据", this.category);
+      this.$http({
+        url: this.$http.adornUrl("/product/category/save"),
+        method: "post",
+        data: this.$http.adornData(this.category, false)
+      }).then(({ data }) => {
+        this.$message({
+          message: "菜单保存成功",
+          type: "success"
+        });
+        //关闭对话框
+        this.dialogVisible = false;
+        //刷新出新的菜单
+        this.getMenus();
+        //设置需要默认展开的菜单
+        this.expandedKey = [this.category.parentCid];
+      });
+    },
+
+    remove(node, data) {
+      var ids = [data.catId];
+      this.$confirm(`是否删除【${data.name}】菜单?`, "提示", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning"
+      })
+        .then(() => {
+          this.$http({
+            url: this.$http.adornUrl("/product/category/delete"),
+            method: "post",
+            data: this.$http.adornData(ids, false)
+          }).then(({ data }) => {
+            this.$message({
+              message: "菜单删除成功",
+              type: "success"
+            });
+            //刷新出新的菜单
+            this.getMenus();
+            //设置需要默认展开的菜单
+            this.expandedKey = [node.parent.data.catId];
+          });
         })
-        if (item.children && item.children.length) {
-          result.push(...this.collectAllNodes(item.children, item.catId, catLevel + 1))
-        }
-      })
-      return result
-    },
+        .catch(() => {});
 
-    // ========== 复选框变更（批量删除计数）==========
-    handleCheck (node, checkedInfo) {
-      this.checkedCount = checkedInfo.checkedKeys.length
-    },
-
-    // ========== 批量删除 ==========
-    handleBatchDelete () {
-      const tree = this.$refs.categoryTree
-      if (!tree) return
-      const checkedNodes = tree.getCheckedNodes()
-      if (checkedNodes.length === 0) {
-        this.$message.warning('请先选择要删除的节点')
-        return
-      }
-      this.batchDeleteNodes = checkedNodes
-      this.batchDeleteExpanded = false
-      this.batchDeleteVisible = true
-    },
-
-    // 确认执行批量删除
-    confirmBatchDelete () {
-      this.batchDeleteLoading = true
-      const expandedKeys = this.saveExpandedKeys()
-      const checkedKeys = this.batchDeleteNodes.map(n => n.catId)
-      this.$http({
-        url: this.$http.adornUrl('/product/category/delete'),
-        method: 'post',
-        data: this.$http.adornData(checkedKeys, false)
-      }).then(({ data }) => {
-        if (data && data.code === 0) {
-          this.$message.success(`成功逻辑删除 ${checkedKeys.length} 个分类`)
-          this.checkedCount = 0
-          this.batchDeleteVisible = false
-          this.getCategoryTree().then(() => this.restoreExpandedKeys(expandedKeys))
-        } else {
-          this.$message.error(data.msg || '批量删除失败')
-        }
-      }).catch(() => {
-        this.$message.error('批量删除请求异常')
-      }).finally(() => {
-        this.batchDeleteLoading = false
-      })
-    },
-
-    // ========== 搜索过滤（预留） ==========
-    filterNode (value, data) {
-      if (!value) return true
-      return data.name.indexOf(value) !== -1
-    },
-
-    // ========== 图标映射 ==========
-    levelIcon (level) {
-      switch (level) {
-        case 1: return 'el-icon-folder-opened'
-        case 2: return 'el-icon-folder'
-        case 3: return 'el-icon-document'
-        default: return 'el-icon-files'
-      }
+      console.log("remove", node, data);
     }
   },
-
-  created () {
-    this.getCategoryTree()
-  }
-}
+  //生命周期 - 创建完成（可以访问当前this实例）
+  created() {
+    this.getMenus();
+  },
+  //生命周期 - 挂载完成（可以访问DOM元素）
+  mounted() {},
+  beforeCreate() {}, //生命周期 - 创建之前
+  beforeMount() {}, //生命周期 - 挂载之前
+  beforeUpdate() {}, //生命周期 - 更新之前
+  updated() {}, //生命周期 - 更新之后
+  beforeDestroy() {}, //生命周期 - 销毁之前
+  destroyed() {}, //生命周期 - 销毁完成
+  activated() {} //如果页面有keep-alive缓存功能，这个函数会触发
+};
 </script>
-
-<style scoped>
-.mod-category {
-  padding: 20px;
-  background: #fafafa;
-  min-height: 400px;
-}
-
-.toolbar {
-  margin-bottom: 12px;
-}
-
-/* 树整体 */
-.mod-category >>> .el-tree {
-  background: transparent;
-}
-
-.mod-category >>> .el-tree-node__content {
-  height: 42px;
-  margin: 2px 0;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
-
-.mod-category >>> .el-tree-node__content:hover {
-  background: #ecf5ff;
-}
-
-/* 让每个节点内容从左侧开始排列 */
-.custom-tree-node {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  padding-right: 8px;
-}
-
-/* 操作按钮默认隐藏，hover 节点时显示 */
-.tree-actions {
-  display: none;
-}
-
-.mod-category >>> .el-tree-node__content:hover .tree-actions {
-  display: inline-flex;
-  gap: 4px;
-}
-
-/* 一级：蓝色系 */
-.tree-label.level-1 {
-  color: #409eff;
-  font-size: 16px;
-  font-weight: 700;
-  padding: 4px 12px;
-  background: #ecf5ff;
-  border-radius: 4px;
-  border-left: 3px solid #409eff;
-}
-
-/* 二级：绿色系 */
-.tree-label.level-2 {
-  color: #67c23a;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 3px 10px;
-  background: #f0f9eb;
-  border-radius: 4px;
-  border-left: 3px solid #67c23a;
-}
-
-/* 三级：橙色系 */
-.tree-label.level-3 {
-  color: #e6a23c;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 2px 8px;
-  background: #fdf6ec;
-  border-radius: 4px;
-  border-left: 3px solid #e6a23c;
-}
-
-/* 图标间距 */
-.tree-label i {
-  margin-right: 6px;
-}
+<style scoped>
 </style>
