@@ -6,10 +6,14 @@ import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
 import com.product.entity.AttrEntity;
+import com.product.service.AttrAttrgroupRelationService;
 import com.product.service.AttrService;
 import com.product.vo.AttrGroupRelationVo;
+import com.product.vo.AttrGroupWithAttrsVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,6 +43,30 @@ public class AttrGroupController {
     private CategoryServiceImpl categoryService;
     @Autowired
     private AttrService attrService;
+    @Autowired
+    private AttrAttrgroupRelationService relationService;
+
+    /**
+     * 获取分类下所有分组 & 关联属性
+     */
+    @GetMapping("/{catelogId}/withattr")
+    public R getAttrGroupWithAttrs(@PathVariable("catelogId") Long catelogId){
+
+        List<AttrGroupWithAttrsVo> vos=attrGroupService.getAttrGroupWithAttrsByCatlogId(catelogId);
+
+        return R.ok().put("data",vos);
+    }
+
+    /**
+     * 新增属性与分组的关联关系
+     */
+    @PostMapping("/attr/relation")
+    public R addRelation(@RequestBody List<AttrGroupRelationVo> vos){
+       relationService.saveBatch(vos);
+
+        return R.ok();
+    }
+
 
     @RequestMapping("{attrgroupId}/attr/relation")
     public R attrRelation(@PathVariable("attrgroupId") Long attrgroupId)
@@ -122,6 +150,7 @@ public class AttrGroupController {
 
         return R.ok();
     }
+
 
     /**
      * 删除属性与分组的关联关系

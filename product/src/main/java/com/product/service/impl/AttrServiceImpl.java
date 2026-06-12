@@ -54,12 +54,15 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
         AttrEntity attrEntity=new AttrEntity();
         BeanUtils.copyProperties(attr,attrEntity);
         this.save(attrEntity);
+        if(attr.getAttrType()==ProductConstant.AttrEnum.ATTR_TYPE_BASE.getCode()&&attr.getAttrGroupId()!=null){
+            AttrAttrgroupRelationEntity relationEntity=new AttrAttrgroupRelationEntity();
+            relationEntity.setAttrGroupId(attr.getAttrGroupId());
+            relationEntity.setAttrId(attrEntity.getAttrId());
+            relationDao.insert(relationEntity);
+        }
 
-        AttrAttrgroupRelationEntity relationEntity=new AttrAttrgroupRelationEntity();
-        relationEntity.setAttrGroupId(attr.getAttrGroupId());
-        relationEntity.setAttrId(attrEntity.getAttrId());
 
-        relationDao.insert(relationEntity);
+
 
     }
 
@@ -96,7 +99,7 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
             //2、设置分组名字
             AttrAttrgroupRelationEntity relation = relationDao.selectOne(
                     new QueryWrapper<AttrAttrgroupRelationEntity>().eq("attr_id", attrEntity.getAttrId()));
-            if (relation != null) {
+            if (relation != null&&relation.getAttrGroupId()!=null) {
                 AttrGroupEntity group = attrGroupDao.selectById(relation.getAttrGroupId());
                 if (group != null) {
                     attrRespVo.setGroupName(group.getAttrGroupName());
@@ -121,7 +124,7 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
         }).collect(Collectors.toList());
         if(attrIds==null||attrIds.size()==0)
         {
-            return null;
+            return Collections.emptyList();
         }
         Collection<AttrEntity> attrEntities = this.listByIds(attrIds);
         return (List<AttrEntity>) attrEntities;

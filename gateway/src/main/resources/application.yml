@@ -21,6 +21,12 @@ spring:
             - Path=/api/product/**
           filters:
             - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: member-route
+          uri: lb://member
+          predicates:
+            - Path=/api/member/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
         - id: thirdparty-route
           uri: lb://third-party
           predicates:

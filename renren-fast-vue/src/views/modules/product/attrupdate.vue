@@ -78,7 +78,7 @@ export default {
       this.spuAttrsMap = {};
     },
     getSpuBaseAttrs() {
-      this.$http({
+      return this.$http({
         url: this.$http.adornUrl(`/product/attr/base/listforspu/${this.spuId}`),
         method: "get"
       }).then(({ data }) => {
@@ -181,8 +181,9 @@ export default {
     this.clearData();
     this.getQueryParams();
     if (this.spuId && this.catalogId) {
-      this.showBaseAttrs();
-      this.getSpuBaseAttrs();
+      this.getSpuBaseAttrs().then(() => {
+        this.showBaseAttrs();
+      });
     }
   }
 };
