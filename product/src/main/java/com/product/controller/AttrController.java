@@ -41,6 +41,14 @@ public class AttrController {
         PageUtils page = attrService.queryBaseAttrPage(params, catelogId);
         return R.ok().put("page", page);
     }
+
+    @RequestMapping("/sale/list/{catelogId}")
+    public R saleAttrList(@RequestParam Map<String, Object> params,
+            @PathVariable("catelogId") Long catelogId){
+        PageUtils page = attrService.querySaleAttrPage(params, catelogId);
+        return R.ok().put("page", page);
+    }
+
     @RequestMapping("/list")
     // @RequiresPermissions("product:attr:list")
     public R list(@RequestParam Map<String, Object> params){

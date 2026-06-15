@@ -24,6 +24,8 @@ public interface AttrService extends IService<AttrEntity> {
 
     PageUtils queryBaseAttrPage(Map<String, Object> params,Long catelogId);
 
+    PageUtils querySaleAttrPage(Map<String, Object> params,Long catelogId);
+
     List<AttrEntity> getRelattionAttr(Long attrgroupId);
 
     void deleteRelation(AttrGroupRelationVo[] vos);

@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.math.BigDecimal;
 import java.io.Serializable;
 import java.util.Date;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
 /**
@@ -40,6 +42,7 @@ public class OrderReturnApplyEntity implements Serializable {
 	/**
 	 * 申请时间
 	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private Date createTime;
 	/**
 	 * 会员用户名
@@ -64,6 +67,7 @@ public class OrderReturnApplyEntity implements Serializable {
 	/**
 	 * 处理时间
 	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private Date handleTime;
 	/**
 	 * 商品图片
@@ -120,6 +124,7 @@ public class OrderReturnApplyEntity implements Serializable {
 	/**
 	 * 收货时间
 	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private Date receiveTime;
 	/**
 	 * 收货备注

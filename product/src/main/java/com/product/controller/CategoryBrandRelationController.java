@@ -1,6 +1,7 @@
 package com.product.controller;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,7 +42,10 @@ public class CategoryBrandRelationController {
      * 获取当前分类关联的所有品牌列表
      */
     @GetMapping("/brands/list")
-    public R relationBrandList(@RequestParam("catId") Long catId){
+    public R relationBrandList(@RequestParam(value = "catId", required = false) Long catId){
+        if (catId == null) {
+            return R.ok().put("data", Collections.emptyList());
+        }
         List<BrandEntity> vos = categoryBrandRelationService.getBrandByCatId(catId);
         List<BrandVo> data = vos.stream().map(item -> {
             BrandVo brandVo = new BrandVo();

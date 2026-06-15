@@ -61,8 +61,10 @@ export default {
   mounted() {
     //监听三级分类消息的变化
     this.subscribe = PubSub.subscribe("catPath", (msg, val) => {
-      this.catId = val[val.length - 1];
-      this.getCatBrands();
+      if (val && val.length >= 3) {
+        this.catId = val[val.length - 1];
+        this.getCatBrands();
+      }
     });
   },
   beforeCreate() {}, //生命周期 - 创建之前

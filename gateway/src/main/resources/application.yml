@@ -33,6 +33,12 @@ spring:
             - Path=/api/thirdparty/**
           filters:
             - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: ware-route
+          uri: lb://ware
+          predicates:
+            - Path=/api/ware/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
         - id: renren-fast-route
           uri: lb://renren-fast
           predicates:
@@ -42,3 +48,7 @@ spring:
 
 server:
   port: 88
+
+logging:
+  level:
+    com: debug

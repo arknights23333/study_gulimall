@@ -1,5 +1,6 @@
 package com.coupon.controller;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Map;
 
@@ -60,8 +61,11 @@ public class SpuBoundsController {
     @RequestMapping("/save")
     // @RequiresPermissions("coupon:spubounds:save")
     public R save(@RequestBody SpuBoundsEntity spuBounds){
-		spuBoundsService.save(spuBounds);
-
+        if(spuBounds.getBuyBounds() != null && spuBounds.getGrowBounds() != null
+                && (spuBounds.getBuyBounds().compareTo(BigDecimal.ZERO) > 0
+                || spuBounds.getGrowBounds().compareTo(BigDecimal.ZERO) > 0)){
+            spuBoundsService.save(spuBounds);
+        }
         return R.ok();
     }
 

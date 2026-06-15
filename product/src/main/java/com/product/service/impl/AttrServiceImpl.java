@@ -112,6 +112,30 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
         pageUtils.setList(attrRespVos);
         return pageUtils;
     }
+
+    @Override
+    public PageUtils querySaleAttrPage(Map<String, Object> params, Long catelogId) {
+        QueryWrapper<AttrEntity> wrapper = new QueryWrapper<AttrEntity>();
+        // 只查销售属性 (attr_type = 0)
+        wrapper.eq("attr_type", ProductConstant.AttrEnum.ATTR_TYPE_SALE.getCode());
+
+        if (catelogId != 0) {
+            wrapper.eq("catelog_id", catelogId);
+        }
+
+        String key = (String) params.get("key");
+        if (!StringUtils.isEmpty(key)) {
+            wrapper.and(w -> w.eq("attr_id", key).or().like("attr_name", key));
+        }
+
+        IPage<AttrEntity> page = this.page(
+                new Query<AttrEntity>().getPage(params),
+                wrapper
+        );
+
+        // 销售属性不涉及分组，直接返回 AttrEntity
+        return new PageUtils(page);
+    }
     //根据分组id查找关联的所有属性
     @Override
     public List<AttrEntity> getRelattionAttr(Long attrgroupId) {

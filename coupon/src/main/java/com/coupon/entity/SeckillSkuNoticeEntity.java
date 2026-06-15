@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 
 import java.io.Serializable;
 import java.util.Date;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
 /**
@@ -39,10 +41,12 @@ public class SeckillSkuNoticeEntity implements Serializable {
 	/**
 	 * 订阅时间
 	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private Date subcribeTime;
 	/**
 	 * 发送时间
 	 */
+	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private Date sendTime;
 	/**
 	 * 通知方式[0-短信，1-邮件]
