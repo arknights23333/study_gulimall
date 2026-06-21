@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.common.to.SkuHasStockVo;
+import java.util.List;
 
 import com.ware.entity.WareSkuEntity;
 import com.ware.service.WareSkuService;
@@ -19,7 +22,7 @@ import com.common.utils.R;
 
 
 /**
- * 商品库存
+ * 闂佸摜鍠庡Λ妤呭箹瑜庨幆鏃堝箻瀹曞洦鎲?
  *
  * @author LiXuan
  * @email niceseason@example.com
@@ -32,7 +35,7 @@ public class WareSkuController {
     private WareSkuService wareSkuService;
 
     /**
-     * 列表
+     * 闂佸憡甯楅〃澶愬Υ?
      */
     @RequestMapping("/list")
     // @RequiresPermissions("ware:waresku:list")
@@ -44,7 +47,7 @@ public class WareSkuController {
 
 
     /**
-     * 信息
+     * 婵烇絽娲犻崜婵囧?
      */
     @RequestMapping("/info/{id}")
     // @RequiresPermissions("ware:waresku:info")
@@ -55,7 +58,7 @@ public class WareSkuController {
     }
 
     /**
-     * 保存
+     * 婵烇絽娲︾换鍌炴偤?
      */
     @RequestMapping("/save")
     // @RequiresPermissions("ware:waresku:save")
@@ -66,7 +69,7 @@ public class WareSkuController {
     }
 
     /**
-     * 修改
+     * 婵烇絽娴傞崰妤呭极?
      */
     @RequestMapping("/update")
     // @RequiresPermissions("ware:waresku:update")
@@ -77,7 +80,7 @@ public class WareSkuController {
     }
 
     /**
-     * 删除
+     * 闂佸憡甯炴繛鈧繛?
      */
     @RequestMapping("/delete")
     // @RequiresPermissions("ware:waresku:delete")
@@ -85,6 +88,12 @@ public class WareSkuController {
 		wareSkuService.removeByIds(Arrays.asList(ids));
 
         return R.ok();
+    }
+
+    @PostMapping("/hasstock")
+    public R getSkusHasStock(@RequestBody List<Long> skuIds){
+        List<SkuHasStockVo> vos = wareSkuService.getSkusHasStock(skuIds);
+        return R.ok().put("data", vos);
     }
 
 }

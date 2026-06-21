@@ -1,11 +1,16 @@
 package com.product.service.impl;
 
+import com.alibaba.fastjson.TypeReference;
 import com.common.to.MemberPriceTo;
+import com.common.to.SkuHasStockVo;
 import com.common.to.SkuReductionTo;
 import com.common.to.SpuBoundTo;
+import com.common.to.es.SkuEsModel;
 import com.common.utils.R;
 import com.product.entity.*;
 import com.product.feign.CouponFeignService;
+import com.product.feign.SearchFeignService;
+import com.product.feign.WareFeignService;
 import com.product.service.*;
 import com.product.vo.*;
 import org.springframework.beans.BeanUtils;
@@ -15,9 +20,7 @@ import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -29,6 +32,8 @@ import com.common.utils.Query;
 import com.product.dao.SpuInfoDao;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
+import com.product.ProductConstant;
 
 
 @Slf4j
@@ -57,7 +62,11 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
 
     @Autowired
     CategoryService categoryService;
+    @Autowired
+    private WareFeignService wareFeignService;
 
+    @Autowired
+    SearchFeignService searchFeignService;
     @Override
     public PageUtils queryPage(Map<String, Object> params) {
         IPage<SpuInfoEntity> page = this.page(
@@ -82,14 +91,14 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
     @Transactional
     @Override
     public void saveSpuInfo(SpuSaveVo vo) {
-        //1、保存spu基本信息 pms_spu_info
+        //1銆佷繚瀛榮pu鍩烘湰淇℃伅 pms_spu_info
         SpuInfoEntity infoEntity=new SpuInfoEntity();
         BeanUtils.copyProperties(vo, infoEntity);
         infoEntity.setCreateTime(new Date());
         infoEntity.setUpdateTime(new Date());
         this.saveBaseSpuInfo(infoEntity);
 
-        //2、保存Spu的描述图片 pms_spu_info_desc
+        //2銆佷繚瀛楽pu鐨勬弿杩板浘鐗?pms_spu_info_desc
         List<String> decript = vo.getDecript();
         if (decript != null && !decript.isEmpty()) {
             SpuInfoDescEntity descEntity = new SpuInfoDescEntity();
@@ -97,11 +106,11 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
             descEntity.setDecript(String.join(",", decript));
             infoDescServic.saveSpuInfoDesc(descEntity);
         }
-        //3、保存spu的图片集 pms_spu_images
+        //3銆佷繚瀛榮pu鐨勫浘鐗囬泦 pms_spu_images
         List<String> images = vo.getImages();
         imagesService.saveImages(infoEntity.getId(), images);
 
-        //4、保存spu的规格参数;pms_product_attr_value
+        //4銆佷繚瀛榮pu鐨勮鏍煎弬鏁?pms_product_attr_value
         List<BaseAttrs> baseAttrs = vo.getBaseAttrs();
         List<ProductAttrValueEntity> collect = baseAttrs.stream().map(attr -> {
             ProductAttrValueEntity valueEntity = new ProductAttrValueEntity();
@@ -115,7 +124,7 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
         }).collect(Collectors.toList());
         attrValueService.saveProductAttr(collect);
 
-        //5、保存spu的积分信息；gulimall_sms->sms_spu_bounds
+        //5銆佷繚瀛榮pu鐨勭Н鍒嗕俊鎭紱gulimall_sms->sms_spu_bounds
         Bounds bounds = vo.getBounds();
         if(bounds != null && bounds.getBuyBounds() != null && bounds.getGrowBounds() != null
                 && (bounds.getBuyBounds().compareTo(BigDecimal.ZERO) > 0
@@ -125,12 +134,12 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
             spuBoundTo.setSpuId(infoEntity.getId());
             R r = couponFeignService.saveSpuBounds(spuBoundTo);
             if(r.getCode()!=0){
-                log.error("远程保存spu积分信息失败");
+                SpuInfoServiceImpl.log.error("杩滅▼淇濆瓨spu绉垎淇℃伅澶辫触");
             }
         }
-        //6、保存当前spu对应的所有sku信息；
-        //6.1）、sku的基本信息；pms_sku_info
-        // 遍历所有 SKU
+        //6銆佷繚瀛樺綋鍓峴pu瀵瑰簲鐨勬墍鏈塻ku淇℃伅锛?
+        //6.1锛夈€乻ku鐨勫熀鏈俊鎭紱pms_sku_info
+        // 閬嶅巻鎵€鏈?SKU
         List<Skus> skus = vo.getSkus();
         if (skus != null && skus.size() > 0) {
             skus.forEach(item->{
@@ -142,19 +151,19 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                 }
 
 
-                // 1. 创建 SKU 实体，从 VO 拷贝同名属性（skuName、price、skuTitle、skuSubtitle）
+                // 1. 鍒涘缓 SKU 瀹炰綋锛屼粠 VO 鎷疯礉鍚屽悕灞炴€э紙skuName銆乸rice銆乻kuTitle銆乻kuSubtitle锛?
                 SkuInfoEntity skuInfoEntity = new SkuInfoEntity();
                 BeanUtils.copyProperties(item, skuInfoEntity);
 
-                // 2. 补充 VO 中没有但必须的字段
-                skuInfoEntity.setBrandId(infoEntity.getBrandId());       // 品牌ID：继承自 SPU
-                skuInfoEntity.setCatalogId(infoEntity.getCatalogId());   // 分类ID：继承自 SPU
-                skuInfoEntity.setSaleCount(0L);                          // 销量：新商品默认0
-                skuInfoEntity.setSpuId(infoEntity.getId());              // 关联 SPU 主键 ⬅️ 光标位置
-                skuInfoEntity.setSkuDefaultImg(defaultImg);                        // 默认图片
+                // 2. 琛ュ厖 VO 涓病鏈変絾蹇呴』鐨勫瓧娈?
+                skuInfoEntity.setBrandId(infoEntity.getBrandId());       // 鍝佺墝ID锛氱户鎵胯嚜 SPU
+                skuInfoEntity.setCatalogId(infoEntity.getCatalogId());   // 鍒嗙被ID锛氱户鎵胯嚜 SPU
+                skuInfoEntity.setSaleCount(0L);                          // 閿€閲忥細鏂板晢鍝侀粯璁?
+                skuInfoEntity.setSpuId(infoEntity.getId());              // 鍏宠仈 SPU 涓婚敭 猬咃笍 鍏夋爣浣嶇疆
+                skuInfoEntity.setSkuDefaultImg(defaultImg);                        // 榛樿鍥剧墖
 
                 skuInfoService.saveSkuInfo(skuInfoEntity);
-                //6.2）、sku的图片信息；pms_sku_images
+                //6.2锛夈€乻ku鐨勫浘鐗囦俊鎭紱pms_sku_images
                 Long skuId = skuInfoEntity.getSkuId();
                 List<SkuImagesEntity> imagesEntities = item.getImages().stream().map(img -> {
                     SkuImagesEntity skuImagesEntity = new SkuImagesEntity();
@@ -166,8 +175,8 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                     return !StringUtils.isEmpty(entity.getImgUrl());
                 }).collect(Collectors.toList());
                 skuImagesService.saveBatch(imagesEntities);
-                //TODU 没有图片路径的无需保存
-                //6.3）、sku的销售属性信息：pms_sku_sale_attr_value
+                //TODU 娌℃湁鍥剧墖璺緞鐨勬棤闇€淇濆瓨
+                //6.3锛夈€乻ku鐨勯攢鍞睘鎬т俊鎭細pms_sku_sale_attr_value
 
                 List<Attr> attr = item.getAttr();
                 List<SkuSaleAttrValueEntity> collect1 = attr.stream().map(a -> {
@@ -177,7 +186,7 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                     return entity;
                 }).collect(Collectors.toList());
                 skuSaleAttrValueService.saveBatch(collect1);
-                //6.4）、sku的优惠、满减等信息；gulimall_sms->sms_sku_ladder\sms_sku_full_reduction\sms_member_price
+                //6.4锛夈€乻ku鐨勪紭鎯犮€佹弧鍑忕瓑淇℃伅锛沢ulimall_sms->sms_sku_ladder\sms_sku_full_reduction\sms_member_price
                 SkuReductionTo skuReductionTo = new SkuReductionTo();
                 BeanUtils.copyProperties(item,skuReductionTo);
                 skuReductionTo.setSkuId(skuId);
@@ -193,7 +202,7 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                         || skuReductionTo.getMemberPrice() != null){
                     R skuReductionR = couponFeignService.saveSkuReduction(skuReductionTo);
                     if(skuReductionR.getCode()!=0){
-                        log.error("远程保存SKU优惠信息失败");
+                        SpuInfoServiceImpl.log.error("杩滅▼淇濆瓨SKU浼樻儬淇℃伅澶辫触");
                     }
                 }
 
@@ -213,25 +222,25 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
     public PageUtils queryPageByCondition(Map<String, Object> params) {
         QueryWrapper<SpuInfoEntity> wrapper = new QueryWrapper<>();
 
-        // 关键字检索：spuId 精确匹配，或 spuName / spuDescription 模糊匹配
+        // 鍏抽敭瀛楁绱細spuId 绮剧‘鍖归厤锛屾垨 spuName / spuDescription 妯＄硦鍖归厤
         String key = (String) params.get("key");
         if (!StringUtils.isEmpty(key)) {
             wrapper.and(w -> w.eq("id", key).or().like("spu_name", key).or().like("spu_description", key));
         }
 
-        // 三级分类筛选
+        // 涓夌骇鍒嗙被绛涢€?
         String catelogId = (String) params.get("catelogId");
         if (!StringUtils.isEmpty(catelogId)) {
             wrapper.eq("catalog_id", Long.parseLong(catelogId));
         }
 
-        // 品牌筛选
+        // 鍝佺墝绛涢€?
         String brandId = (String) params.get("brandId");
         if (!StringUtils.isEmpty(brandId)) {
             wrapper.eq("brand_id", Long.parseLong(brandId));
         }
 
-        // 状态筛选
+        // 鐘舵€佺瓫閫?
         String status = (String) params.get("status");
         if (!StringUtils.isEmpty(status)) {
             wrapper.eq("publish_status", Integer.parseInt(status));
@@ -242,13 +251,13 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                 wrapper
         );
 
-        // 组装响应 VO，补充品牌名和分类名
+        // 缁勮鍝嶅簲 VO锛岃ˉ鍏呭搧鐗屽悕鍜屽垎绫诲悕
         List<SpuInfoEntity> records = page.getRecords();
         List<SpuInfoVo> voList = records.stream().map(entity -> {
             SpuInfoVo vo = new SpuInfoVo();
             BeanUtils.copyProperties(entity, vo);
 
-            // 品牌名
+            // 鍝佺墝鍚?
             if (entity.getBrandId() != null) {
                 BrandEntity brand = brandService.getById(entity.getBrandId());
                 if (brand != null) {
@@ -256,7 +265,7 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
                 }
             }
 
-            // 分类名
+            // 鍒嗙被鍚?
             if (entity.getCatalogId() != null) {
                 CategoryEntity category = categoryService.getById(entity.getCatalogId());
                 if (category != null) {
@@ -273,4 +282,84 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
     }
 
 
+    @Override
+    public void up(Long spuId) {
+        //1、查出当前spuid对应的所有sku信息，品牌的名字。
+        List<SkuInfoEntity> skus = skuInfoService.getSkusBySpuId(spuId);
+
+        List<Long> skuIdList = skus.stream().map(SkuInfoEntity::getSkuId).collect(Collectors.toList());
+        //TODO 4、查询当前sku的所有可以被用来检索的规格属性，
+        List<ProductAttrValueEntity> baseAttrs = attrValueService.baseAttrListForSpu(spuId);
+        List<Long> attrIds = baseAttrs.stream().map(attr -> {
+            return attr.getAttrId();
+        }).collect(Collectors.toList());
+
+        List<Long> searchAttrIds = attrService.selectSearchAttrIds(attrIds);
+        Set<Long> idSet = new HashSet<>(searchAttrIds);
+
+        List<SkuEsModel.Attrs> attrsList = baseAttrs.stream().filter(item -> {
+            return idSet.contains(item.getAttrId());
+        }).map(item -> {
+            SkuEsModel.Attrs attrs1 = new SkuEsModel.Attrs();
+            BeanUtils.copyProperties(item, attrs1);
+            return attrs1;
+        }).collect(Collectors.toList());
+        //TODO 1、发送远程调用，库存系统查询是否有库存
+        Map<Long, Boolean> stockMap=null;
+        try{
+            R skusHasStock = wareFeignService.getSkusHasStock(skuIdList);
+            List<SkuHasStockVo> data = skusHasStock.getData(
+                new TypeReference<List<SkuHasStockVo>>(){});
+            stockMap = data.stream()
+                    .collect(Collectors.toMap(SkuHasStockVo::getSkuId, item -> item.getHasStock()));
+        }catch(Exception e){
+            log.error("库存服务查询远程调用出现异常,信息{}",e);
+        }
+
+        //2、封装每个sku的信息
+        Map<Long, Boolean> finalStockMap = stockMap;
+        List<SkuEsModel> uoProducts = skus.stream().map(sku -> {
+            //组装需要的数据
+            SkuEsModel esModel = new SkuEsModel();
+            BeanUtils.copyProperties(sku,esModel);
+            //skuPrice,skuImg,
+            esModel.setSkuPrice(sku.getPrice());
+            esModel.setSkuImg(sku.getSkuDefaultImg());
+            //hasStock,hotScore
+            if(finalStockMap == null){
+                esModel.setHasStock(true);
+            }else {
+                esModel.setHasStock(finalStockMap.getOrDefault(sku.getSkuId(), false));
+            }
+
+            esModel.setHotScore(0L);
+            //TODO 3、查询品牌和分类的名字信息
+            BrandEntity brand = brandService.getById(esModel.getBrandId());
+            if (brand != null) {
+                esModel.setBrandName(brand.getName());
+                esModel.setBrandImg(brand.getLogo());
+            }
+
+            CategoryEntity category = categoryService.getById(esModel.getCatalogId());
+            if (category != null) {
+                esModel.setCatalogName(category.getName());
+            }
+
+            esModel.setAttrs(attrsList);
+            return esModel;
+        }).collect(Collectors.toList());
+
+        //TODO 5、将数据发送给es进行保存；gulimall-search;
+
+        R r = searchFeignService.productStatusUp(uoProducts);
+        if(r.getCode() == 0){
+            //远程调用成功
+            //TODO 6、修改当前spu的状态
+            baseMapper.updateSpuStatus(spuId, ProductConstant.StatusEnum.SPU_UP.getCode());
+        }else {
+            //远程调用失败
+            //TODO 7 重复调用，接口幂等性 重试机制？
+        }
+
+    }
 }

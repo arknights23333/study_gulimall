@@ -9,7 +9,7 @@ import com.product.vo.SpuSaveVo;
 import java.util.Map;
 
 /**
- * spu信息
+ * spu淇℃伅
  *
  * @author LiXuan
  * @email niceseason@example.com
@@ -20,7 +20,7 @@ public interface SpuInfoService extends IService<SpuInfoEntity> {
     PageUtils queryPage(Map<String, Object> params);
 
     /**
-     * 新增商品（含 SPU 基础信息、图片、属性、SKU、积分、满减、会员价）
+     * 鏂板鍟嗗搧锛堝惈 SPU 鍩虹淇℃伅銆佸浘鐗囥€佸睘鎬с€丼KU銆佺Н鍒嗐€佹弧鍑忋€佷細鍛樹环锛?
      */
     public void saveSpuInfo(SpuSaveVo vo);
     public void saveBaseSpuInfo(SpuInfoEntity spuInfo);
@@ -29,5 +29,6 @@ public interface SpuInfoService extends IService<SpuInfoEntity> {
     PageUtils queryPageByCondition(Map<String, Object> params);
 
     void upSpu(Long spuId);
+    void up(Long spuId);
 }
 
