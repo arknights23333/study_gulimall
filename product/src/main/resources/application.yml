@@ -1,3 +1,8 @@
+thread:
+  core-size: 20
+  max-size: 50
+  keep-alive-time: 10
+
 spring:
   datasource:
     username: root

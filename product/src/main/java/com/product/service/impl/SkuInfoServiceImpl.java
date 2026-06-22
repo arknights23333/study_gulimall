@@ -1,10 +1,17 @@
 package com.product.service.impl;
 
+import com.product.entity.SkuImagesEntity;
+import com.product.entity.SpuInfoDescEntity;
+import com.product.service.*;
+import com.product.vo.SkuItemVo;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadPoolExecutor;
+
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,12 +21,21 @@ import org.apache.commons.lang.StringUtils;
 
 import com.product.dao.SkuInfoDao;
 import com.product.entity.SkuInfoEntity;
-import com.product.service.SkuInfoService;
 
 
 @Service("skuInfoService")
 public class SkuInfoServiceImpl extends ServiceImpl<SkuInfoDao, SkuInfoEntity> implements SkuInfoService {
 
+    @Autowired
+    SkuImagesService skuImagesService;
+    @Autowired
+    SpuInfoDescService spuInfoDescService;
+    @Autowired
+    AttrGroupService attrGroupService;
+    @Autowired
+    SkuSaleAttrValueService skuSaleAttrValueService;
+    @Autowired
+    ThreadPoolExecutor poolExecutor;
     @Override
     public PageUtils queryPage(Map<String, Object> params) {
         IPage<SkuInfoEntity> page = this.page(
@@ -88,6 +104,43 @@ public class SkuInfoServiceImpl extends ServiceImpl<SkuInfoDao, SkuInfoEntity> i
 
         List<SkuInfoEntity> list = this.list(new QueryWrapper<SkuInfoEntity>().eq("spu_id", spuId));
         return list;
+    }
+
+    @Override
+    public SkuItemVo item(Long skuId) {
+        SkuItemVo skuItemVo = new SkuItemVo();
+
+        //1、sku基本信息获取 pms_sku_info
+        CompletableFuture<SkuInfoEntity> infoFuture = CompletableFuture
+                .supplyAsync(() -> getById(skuId), poolExecutor);
+
+        //2、sku的图片信息 pms_sku_images（与1并行）
+        CompletableFuture<List<SkuImagesEntity>> imagesFuture = CompletableFuture
+                .supplyAsync(() -> skuImagesService.getImagesBySkuId(skuId), poolExecutor);
+
+        //3、获取spu的销售属性组合（依赖1的结果）
+        CompletableFuture<List<SkuItemVo.SkuItemSaleAttrVo>> saleAttrFuture = infoFuture
+                .thenApplyAsync((info) -> skuSaleAttrValueService.getSaleAttrById(info.getSpuId()), poolExecutor);
+
+        //4、获取spu的介绍（依赖1的结果）
+        CompletableFuture<SpuInfoDescEntity> descFuture = infoFuture
+                .thenApplyAsync((info) -> spuInfoDescService.getById(info.getSpuId()), poolExecutor);
+
+        //5、获取spu的规格参数信息（依赖1的结果）
+        CompletableFuture<List<SkuItemVo.SpuItemAttrGroupVo>> attrGroupFuture = infoFuture
+                .thenApplyAsync((info) -> attrGroupService.getAttrGroupWithAttrsBySpuId(info.getSpuId(), info.getCatalogId()), poolExecutor);
+
+        // 主线程统一等待所有任务完成
+        CompletableFuture.allOf(imagesFuture, saleAttrFuture, descFuture, attrGroupFuture).join();
+
+        // 所有任务完成后，主线程统一收集结果
+        skuItemVo.setInfo(infoFuture.join());
+        skuItemVo.setImages(imagesFuture.join());
+        skuItemVo.setSaleAttr(saleAttrFuture.join());
+        skuItemVo.setDesp(descFuture.join());
+        skuItemVo.setGroupAttrs(attrGroupFuture.join());
+
+        return skuItemVo;
     }
 
 }

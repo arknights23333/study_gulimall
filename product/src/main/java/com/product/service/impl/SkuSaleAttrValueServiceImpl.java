@@ -1,6 +1,10 @@
 package com.product.service.impl;
 
+import com.product.vo.SkuItemVo;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -24,6 +28,13 @@ public class SkuSaleAttrValueServiceImpl extends ServiceImpl<SkuSaleAttrValueDao
         );
 
         return new PageUtils(page);
+    }
+
+    @Override
+    public List<SkuItemVo.SkuItemSaleAttrVo> getSaleAttrById(Long spuId) {
+        SkuSaleAttrValueDao dao = this.baseMapper;
+        List<SkuItemVo.SkuItemSaleAttrVo> saleAttrVos = dao.getSaleAttrsBySpuId(spuId);
+        return saleAttrVos;
     }
 
 }

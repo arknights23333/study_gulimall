@@ -3,6 +3,7 @@ package com.product.service.impl;
 import com.product.entity.AttrEntity;
 import com.product.service.AttrService;
 import com.product.vo.AttrGroupWithAttrsVo;
+import com.product.vo.SkuItemVo;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -79,6 +80,13 @@ public class AttrGroupServiceImpl extends ServiceImpl<AttrGroupDao, AttrGroupEnt
         }).collect(Collectors.toList());
 
         return collect;
+    }
+
+    @Override
+    public List<SkuItemVo.SpuItemAttrGroupVo> getAttrGroupWithAttrsBySpuId(Long spuId, Long catalogId) {
+        AttrGroupDao baseMapper = this.getBaseMapper();
+        List<SkuItemVo.SpuItemAttrGroupVo> vos=baseMapper. getAttrGroupWithAttrsBySpuId(spuId, catalogId);
+        return vos;
     }
 
 }
