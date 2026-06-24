@@ -3,6 +3,7 @@ package com.product.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.common.utils.PageUtils;
 import com.product.entity.CategoryEntity;
+import com.product.vo.Catelog2Vo;
 
 import java.util.List;
 import java.util.Map;
@@ -25,5 +26,11 @@ public interface CategoryService extends IService<CategoryEntity> {
     Long[] findCategortyPath(Long cateID);
 
     void updateCascade(CategoryEntity category);
+
+    Map<String, List<Catelog2Vo>> getCatalogJsonFromDb();
+
+    Map<String, List<Catelog2Vo>> getCatalogJsonFromDbWithRedisLock();
+
+    Map<String, List<Catelog2Vo>> getCatalogJson();
 }
 

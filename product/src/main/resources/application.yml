@@ -4,6 +4,10 @@ thread:
   keep-alive-time: 10
 
 spring:
+  redis:
+    host: localhost
+    port: 6379
+    password: 123456
   datasource:
     username: root
     password: root
