@@ -27,10 +27,13 @@ public interface CategoryService extends IService<CategoryEntity> {
 
     void updateCascade(CategoryEntity category);
 
-    Map<String, List<Catelog2Vo>> getCatalogJsonFromDb();
-
     Map<String, List<Catelog2Vo>> getCatalogJsonFromDbWithRedisLock();
 
     Map<String, List<Catelog2Vo>> getCatalogJson();
+
+    /**
+     * 纯 DB 查询 + @Cacheable 自动缓存
+     */
+    Map<String, List<Catelog2Vo>> getCatalogJsonData();
 }
 
