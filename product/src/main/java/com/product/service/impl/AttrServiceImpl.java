@@ -7,8 +7,7 @@ import com.product.entity.AttrAttrgroupRelationEntity;
 import com.product.entity.AttrGroupEntity;
 import com.product.entity.CategoryEntity;
 import com.product.vo.AttrGroupRelationVo;
-import com.product.vo.AttrRespVo;
-import com.product.vo.AttrVo;
+import com.product.vo.AttrResponseVo;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -50,7 +49,7 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
 
     @Transactional
     @Override
-    public void saveAttr(AttrVo attr) {
+    public void saveAttr(AttrResponseVo attr) {
         AttrEntity attrEntity=new AttrEntity();
         BeanUtils.copyProperties(attr,attrEntity);
         this.save(attrEntity);
@@ -88,8 +87,8 @@ public class AttrServiceImpl extends ServiceImpl<AttrDao, AttrEntity> implements
         );
 
         List<AttrEntity> records = page.getRecords();
-        List<AttrRespVo> attrRespVos = records.stream().map(attrEntity -> {
-            AttrRespVo attrRespVo = new AttrRespVo();
+        List<AttrResponseVo> attrRespVos = records.stream().map(attrEntity -> {
+            AttrResponseVo attrRespVo = new AttrResponseVo();
             BeanUtils.copyProperties(attrEntity, attrRespVo);
             //1、设置分类名字
             CategoryEntity category = categoryDao.selectById(attrEntity.getCatelogId());

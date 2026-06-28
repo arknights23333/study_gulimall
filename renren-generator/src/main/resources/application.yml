@@ -54,6 +54,12 @@ pagehelper:
 
 
 #指定数据库，可选值有【mysql、oracle、sqlserver、postgresql、mongodb】
+logging:
+  level:
+    io.renren: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn
+
 renren:
   database: mysql
 

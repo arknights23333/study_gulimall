@@ -12,16 +12,6 @@
         <result property="attrValue" column="attr_value"/>
         <result property="attrSort" column="attr_sort"/>
     </resultMap>
-<select id="getSaleAttrsBySpuId" resultMap="saleAttrMap">
-        SELECT 
-            ssav.`attr_id` attr_id,
-            ssav.`attr_name` attr_name,
-            GROUP_CONCAT(DISTINCT ssav.`attr_value`) attr_values
-        FROM `pms_sku_info` info
-        LEFT JOIN `pms_sku_sale_attr_value` ssav ON ssav.`sku_id` = info.`sku_id`
-        WHERE info.`spu_id` = #{spuId}
-        GROUP BY ssav.`attr_id`, ssav.`attr_name`
-    </select>
 
     <resultMap id="saleAttrMap" type="com.product.vo.SkuItemVo$SkuItemSaleAttrVo">
         <id property="attrId" column="attr_id"/>
@@ -42,6 +32,11 @@
         LEFT JOIN `pms_sku_sale_attr_value` ssav ON ssav.`sku_id` = info.`sku_id`
         WHERE info.`spu_id` = #{spuId}
         GROUP BY ssav.`attr_id`, ssav.`attr_name`, ssav.`attr_value`
+    </select>
+    <select id="getSkuSaleAttrValuesAsStringList" resultType="java.lang.String">
+        SELECT CONCAT(attr_name,": ",attr_value)
+        FROM pms_sku_sale_attr_value
+        WHERE sku_id=#{skuId}
     </select>
 
 </mapper>

@@ -4,7 +4,8 @@ import java.util.Arrays;
 import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
-import com.product.vo.AttrVo;
+import com.product.vo.AttrResponseVo;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.product.entity.AttrEntity;
 import com.product.service.AttrService;
+import com.product.service.CategoryService;
 import com.common.utils.PageUtils;
 import com.common.utils.R;
 
@@ -31,6 +33,8 @@ import com.common.utils.R;
 public class AttrController {
     @Autowired
     private AttrService attrService;
+    @Autowired
+    private CategoryService categoryService;
 
     /**
      * 列表
@@ -66,7 +70,14 @@ public class AttrController {
     public R info(@PathVariable("attrId") Long attrId){
 		AttrEntity attr = attrService.getById(attrId);
 
-        return R.ok().put("attr", attr);
+        AttrResponseVo respVo = new AttrResponseVo();
+        BeanUtils.copyProperties(attr, respVo);
+
+        // 查出分类完整路径
+        Long[] catelogPath = categoryService.findCategortyPath(attr.getCatelogId());
+        respVo.setCatelogPath(catelogPath);
+
+        return R.ok().put("attr", respVo);
     }
 
     /**
@@ -74,7 +85,7 @@ public class AttrController {
      */
     @RequestMapping("/save")
     // @RequiresPermissions("product:attr:save")
-    public R save(@RequestBody AttrVo attr){
+    public R save(@RequestBody AttrResponseVo attr){
 		attrService.saveAttr(attr);
 
         return R.ok();

@@ -358,7 +358,8 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
             baseMapper.updateSpuStatus(spuId, ProductConstant.StatusEnum.SPU_UP.getCode());
         }else {
             //远程调用失败
-            //TODO 7 重复调用，接口幂等性 重试机制？
+            log.error("商品上架远程调用失败,spuId={},返回:{}", spuId, r);
+            throw new RuntimeException("商品上架ES保存失败: " + r.get("msg"));
         }
 
     }

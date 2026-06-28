@@ -5,11 +5,15 @@
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+  thymeleaf:
+    cache: false
 
 server:
   port: 12000
 
 logging:
   level:
-    com: debug
-    io.niceseason: debug
+    com.search: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn
+    io.niceseason: warn

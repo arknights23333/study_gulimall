@@ -1,0 +1,24 @@
+server:
+  port: 30000
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+alibaba:
+  cloud:
+    access-key: ${OSS_ACCESS_KEY_ID}
+    secret-key: ${OSS_ACCESS_KEY_SECRET}
+    oss:
+      endpoint: oss-cn-beijing.aliyuncs.com
+      bucket: study-gulimall-1145
+    region: cn-beijing
+
+logging:
+  level:
+    com.thiedparty: debug

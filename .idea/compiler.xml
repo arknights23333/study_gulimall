@@ -16,6 +16,7 @@
         <module name="gulimall-gateway" />
         <module name="gulimall-member" />
         <module name="gulimall-ware" />
+        <module name="cart" />
         <module name="gulimall-product" />
         <module name="renren-generator" />
       </profile>
@@ -23,6 +24,7 @@
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="cart" options="-parameters" />
       <module name="gulimall-common" options="-parameters" />
       <module name="gulimall-coupon" options="-parameters" />
       <module name="gulimall-gateway" options="-parameters" />

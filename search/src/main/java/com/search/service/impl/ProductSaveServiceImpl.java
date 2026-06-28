@@ -47,10 +47,11 @@ public class ProductSaveServiceImpl implements ProductSaveService {
         //TODO 1、如果批量错误
         boolean hasFailures = bulk.hasFailures();
         if (hasFailures) {
-            List<String> collect = Arrays.stream(bulk.getItems()).map(item -> {
-                return item.getId();
-            }).collect(Collectors.toList());
-            log.error("商品上架完成：{}", collect);
+            List<String> collect = Arrays.stream(bulk.getItems())
+                    .filter(org.elasticsearch.action.bulk.BulkItemResponse::isFailed)
+                    .map(item -> "skuId=" + item.getId() + ",原因=" + item.getFailureMessage())
+                    .collect(Collectors.toList());
+            log.error("商品上架失败,失败明细：{}", collect);
         }
         return !hasFailures;
     }

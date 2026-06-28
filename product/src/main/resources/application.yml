@@ -45,4 +45,6 @@ server:
 # 打印SQL日志
 logging:
   level:
-    com: debug
+    com.product: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn

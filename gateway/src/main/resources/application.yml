@@ -39,6 +39,18 @@ spring:
             - Path=/api/ware/**
           filters:
             - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: search-route
+          uri: lb://search
+          predicates:
+            - Path=/api/search/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: cart-route
+          uri: lb://gulimall-cart
+          predicates:
+            - Path=/api/cart/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
         - id: renren-fast-route
           uri: lb://renren-fast
           predicates:
@@ -51,4 +63,6 @@ server:
 
 logging:
   level:
-    com: debug
+    com.gateway: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn

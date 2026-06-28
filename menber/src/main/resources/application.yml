@@ -23,4 +23,6 @@ server:
 
 logging:
   level:
-    com: debug
+    com.member: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn

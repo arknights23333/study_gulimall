@@ -47,6 +47,16 @@ public class R extends HashMap<String, Object> {
 	}
 
 	/**
+	 * 从指定 key 取值，用 TypeReference 精准反序列化
+	 */
+	public <T> T getData(String key, TypeReference<T> typeReference) {
+		Object data = get(key); // 默认是 LinkedHashMap/ArrayList
+		String s = JSON.toJSONString(data);
+		T t = JSON.parseObject(s, typeReference);
+		return t;
+	}
+
+	/**
 	 * 将数据存入 HashMap 的 "data" 键，返回 this 支持链式调用
 	 */
 	public R setData(Object data) {

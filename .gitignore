@@ -27,7 +27,6 @@ Thumbs.db
 *.ear
 
 
-
 renren.zip
 逆向工程生成的代码
 spring.md
@@ -46,3 +45,14 @@ docs/
 /AGENTS.md
 /chat-work/AGENTS.md
 /技术栈学习总纲.md
+
+# Agent workspace
+.codebuddy/
+chat-gulimall/
+chat-work/
+tools/
+
+# 搜索页静态资源（图片太多，不纳入版本控制）
+search/src/main/resources/static/
+cart/src/main/resources/static/
+product/src/main/resources/static/

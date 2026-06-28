@@ -73,6 +73,12 @@ mybatis-plus:
     jdbc-type-for-null: 'null'
 
 
+logging:
+  level:
+    io.renren: debug
+    com.alibaba.nacos: warn
+    com.alibaba.cloud: warn
+
 renren:
   redis:
     open: false
