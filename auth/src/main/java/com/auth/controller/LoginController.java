@@ -1,7 +1,9 @@
 package com.auth.controller;
 
 import com.auth.constant.AuthServerConstant;
+import com.auth.feign.MemberFeignService;
 import com.auth.feign.ThirdPartFeignService;
+import com.auth.vo.UserLoginVo;
 import com.auth.vo.UserRegistVo;
 import com.common.exception.BizCodeEnume;
 import com.common.utils.R;
@@ -18,6 +20,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.validation.FieldError;
 
 import javax.validation.Valid;
+import com.alibaba.fastjson.TypeReference;
+
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -30,6 +35,9 @@ public class LoginController {
 
     @Autowired
     private ThirdPartFeignService thirdPartFeignService;
+
+    @Autowired
+    private MemberFeignService memberFeignService;
 
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
@@ -60,18 +68,33 @@ public class LoginController {
     @PostMapping("/regist")
     public String regist(@Valid UserRegistVo vo, BindingResult result,
                          RedirectAttributes redirectAttributes) {
+        // 1、JSR303 校验失败 → 携带错误信息重定向回注册页
         if (result.hasErrors()) {
-            // 收集校验错误 → 用 Flash 属性跨 redirect 传递（Model 对 redirect 无效）
             Map<String, String> errors = result.getFieldErrors().stream()
                     .collect(Collectors.toMap(FieldError::getField, FieldError::getDefaultMessage));
             redirectAttributes.addFlashAttribute("errors", errors);
             return "redirect:/reg.html";
         }
-        // TODO 调阿里云 CheckSmsVerifyCode 校验验证码
-        // TODO 调用 member 服务完成注册
-        // TODO 分布式session问题：RedirectAttributes 用 Session 存 Flash 属性，
-        //      多节点时需解决 session 共享（Spring Session / Redis）
-        // 注册成功，重定向到登录页
+
+        // 2、远程调用 third-party 服务校验验证码
+        R verifyResult = thirdPartFeignService.verifyCode(vo.getPhone(), vo.getCode());
+        if (!"OK".equals(verifyResult.get("code"))) {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("code", "验证码错误");
+            redirectAttributes.addFlashAttribute("errors", errors);
+            return "redirect:/reg.html";
+        }
+
+        // 3、远程调用 member 服务完成注册
+        R registResult = memberFeignService.regist(vo);
+        if (registResult.get("code") != null && (Integer) registResult.get("code") != 0) {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("msg", (String) registResult.get("msg"));
+            redirectAttributes.addFlashAttribute("errors", errors);
+            return "redirect:/reg.html";
+        }
+
+        // 4、注册成功，重定向到登录页
         return "redirect:/login.html";
     }
 
@@ -83,5 +106,23 @@ public class LoginController {
     @GetMapping("/reg.html")
     public String regPage() {
         return "reg";
+    }
+
+    /**
+     * 用户登录
+     */
+    @PostMapping("/login")
+    public String login(UserLoginVo vo, RedirectAttributes redirectAttributes) {
+        // 远程调用 member 服务完成登录
+        R login = memberFeignService.login(vo);
+        if (login.getCode() == 0) {
+            // 成功，重定向到首页
+            return "redirect:http://gulimall.com";
+        } else {
+            Map<String, String> errors = new HashMap<>();
+            errors.put("msg", login.getData("msg", new TypeReference<String>(){}));
+            redirectAttributes.addFlashAttribute("errors", errors);
+            return "redirect:http://auth.gulimall.com/login.html";
+        }
     }
 }

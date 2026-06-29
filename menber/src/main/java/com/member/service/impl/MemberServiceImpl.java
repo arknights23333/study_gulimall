@@ -1,14 +1,14 @@
 package com.member.service.impl;
 
-import com.common.exception.BizCodeEnume;
-import com.common.exception.BizException;
 import com.member.entity.MemberLevelEntity;
+import com.member.exception.PhoneExsitException;
+import com.member.exception.UsernameExistException;
 import com.member.service.MemberLevelService;
+import com.member.vo.MemberLoginVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.util.DigestUtils;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Map;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -44,7 +44,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberDao, MemberEntity> impl
         Integer count = this.baseMapper.selectCount(
                 new QueryWrapper<MemberEntity>().eq("username", username));
         if (count > 0) {
-            throw new BizException(BizCodeEnume.USERNAME_EXISTS);
+            throw new UsernameExistException();
         }
     }
 
@@ -53,7 +53,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberDao, MemberEntity> impl
         Integer count = this.baseMapper.selectCount(
                 new QueryWrapper<MemberEntity>().eq("mobile", phone));
         if (count > 0) {
-            throw new BizException(BizCodeEnume.PHONE_EXISTS);
+            throw new PhoneExsitException();
         }
     }
 
@@ -63,10 +63,11 @@ public class MemberServiceImpl extends ServiceImpl<MemberDao, MemberEntity> impl
         checkUsernameUnique(vo.getUserName());
         checkPhoneUnique(vo.getPhone());
 
-        // 2、构建会员实体，保存
+        // 2、构建会员实体，BCrypt 加密
         MemberEntity member = new MemberEntity();
         member.setUsername(vo.getUserName());
-        member.setPassword(DigestUtils.md5DigestAsHex(vo.getPassword().getBytes(StandardCharsets.UTF_8)));
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        member.setPassword(passwordEncoder.encode(vo.getPassword()));
         member.setMobile(vo.getPhone());
         member.setNickname(vo.getUserName());
         member.setCreateTime(new Date());
@@ -75,5 +76,31 @@ public class MemberServiceImpl extends ServiceImpl<MemberDao, MemberEntity> impl
         member.setStatus(1);
 
         this.baseMapper.insert(member);
+    }
+
+    @Override
+    public MemberEntity login(MemberLoginVo vo) {
+        String loginacct = vo.getLoginacct();
+        String password = vo.getPassword();
+
+        // 1、去数据库查询：账号可能是用户名或手机号
+        MemberEntity entity = this.baseMapper.selectOne(
+                new QueryWrapper<MemberEntity>()
+                        .eq("username", loginacct)
+                        .or()
+                        .eq("mobile", loginacct));
+        if (entity == null) {
+            return null;
+        }
+
+        // 2、BCrypt 密码匹配
+        String passwordDb = entity.getPassword();
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        boolean matches = passwordEncoder.matches(password, passwordDb);
+        if (matches) {
+            return entity;
+        } else {
+            return null;
+        }
     }
 }

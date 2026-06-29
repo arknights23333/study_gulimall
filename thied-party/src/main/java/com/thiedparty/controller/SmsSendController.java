@@ -1,6 +1,8 @@
 package com.thiedparty.controller;
 
+import com.aliyun.sdk.service.dypnsapi20170525.models.CheckSmsVerifyCodeResponse;
 import com.aliyun.sdk.service.dypnsapi20170525.models.CheckSmsVerifyCodeResponseBody;
+import com.aliyun.sdk.service.dypnsapi20170525.models.SendSmsVerifyCodeResponse;
 import com.aliyun.sdk.service.dypnsapi20170525.models.SendSmsVerifyCodeResponseBody;
 import com.common.utils.R;
 import com.thiedparty.component.SmsComponent;
@@ -16,26 +18,25 @@ public class SmsSendController {
 
     @GetMapping("/sendCode")
     public R sendCode(@RequestParam("phone") String phone) {
-        SendSmsVerifyCodeResponseBody body = smsComponent.sendSmsCode(phone);
-        String code = body.getCode();
-        String msg = body.getMessage();
-        if ("OK".equals(code)) {
-            return R.ok().put("bizId", body.getModel().getBizId());
-        }
-        return R.error(code + ": " + msg);
+        SendSmsVerifyCodeResponse resp = smsComponent.sendSmsCode(phone);
+        SendSmsVerifyCodeResponseBody body = resp.getBody();
+        return R.ok()
+                .put("code", body.getCode())
+                .put("message", body.getMessage())
+                .put("bizId", body.getModel() != null ? body.getModel().getBizId() : null)
+                .put("requestId", body.getRequestId())
+                .put("success", body.getSuccess());
     }
 
     @GetMapping("/verifyCode")
     public R verifyCode(@RequestParam("phone") String phone,
                         @RequestParam("code") String code) {
-        CheckSmsVerifyCodeResponseBody body = smsComponent.verifyCode(phone, code);
-        String apiCode = body.getCode();
-        if ("OK".equals(apiCode)) {
-            if ("PASS".equals(body.getModel().getVerifyResult())) {
-                return R.ok();
-            }
-            return R.error("验证码错误");
-        }
-        return R.error(apiCode + ": " + body.getMessage());
+        CheckSmsVerifyCodeResponse resp = smsComponent.verifyCode(phone, code);
+        CheckSmsVerifyCodeResponseBody body = resp.getBody();
+        return R.ok()
+                .put("code", body.getCode())
+                .put("message", body.getMessage())
+                .put("verifyResult", body.getModel() != null ? body.getModel().getVerifyResult() : null)
+                .put("success", body.getSuccess());
     }
 }

@@ -14,8 +14,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.member.entity.MemberEntity;
+import com.member.exception.PhoneExsitException;
+import com.member.exception.UsernameExistException;
 import com.member.service.MemberService;
+import com.member.vo.MemberLoginVo;
 import com.member.vo.MemberRegistVo;
+import com.common.exception.BizCodeEnume;
 import com.common.utils.PageUtils;
 import com.common.utils.R;
 
@@ -88,8 +92,29 @@ public class MemberController {
      */
     @PostMapping("/regist")
     public R regist(@RequestBody MemberRegistVo vo) {
-        memberService.regist(vo);
+        try {
+            memberService.regist(vo);
+        } catch (PhoneExsitException e) {
+            return R.error(BizCodeEnume.PHONE_EXIST_EXCEPTION.getCode(),
+                    BizCodeEnume.PHONE_EXIST_EXCEPTION.getMsg());
+        } catch (UsernameExistException e) {
+            return R.error(BizCodeEnume.USER_EXIST_EXCEPTION.getCode(),
+                    BizCodeEnume.USER_EXIST_EXCEPTION.getMsg());
+        }
         return R.ok();
+    }
+
+    /**
+     * 登录
+     */
+    @PostMapping("/login")
+    public R login(@RequestBody MemberLoginVo vo) {
+        MemberEntity entity = memberService.login(vo);
+        if (entity == null) {
+            return R.error(BizCodeEnume.LOGINACCT_PASSWORD_INVAILD_EXCEPTION.getCode(),
+                    BizCodeEnume.LOGINACCT_PASSWORD_INVAILD_EXCEPTION.getMsg());
+        }
+        return R.ok().put("entity", entity);
     }
 
     /**
