@@ -51,6 +51,12 @@ spring:
             - Path=/api/cart/**
           filters:
             - RewritePath=/api/?(?<set>.*),/$\{set}
+        - id: auth-route
+          uri: lb://gulimall-auth
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/?(?<set>.*),/$\{set}
         - id: renren-fast-route
           uri: lb://renren-fast
           predicates:

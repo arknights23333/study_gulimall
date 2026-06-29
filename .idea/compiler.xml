@@ -8,23 +8,25 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="gulimall-coupon" />
-        <module name="gulimall-third-party" />
+        <module name="gulimall-cart" />
         <module name="gulimall-common" />
-        <module name="renren-fast" />
         <module name="gulimall-order" />
-        <module name="gulimall-search" />
         <module name="gulimall-gateway" />
-        <module name="gulimall-member" />
-        <module name="gulimall-ware" />
-        <module name="cart" />
         <module name="gulimall-product" />
         <module name="renren-generator" />
+        <module name="gulimall-third-party" />
+        <module name="gulimall-auth" />
+        <module name="renren-fast" />
+        <module name="gulimall-search" />
+        <module name="gulimall-member" />
+        <module name="gulimall-ware" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="cart" options="-parameters" />
+      <module name="gulimall-auth" options="-parameters" />
+      <module name="gulimall-cart" options="-parameters" />
       <module name="gulimall-common" options="-parameters" />
       <module name="gulimall-coupon" options="-parameters" />
       <module name="gulimall-gateway" options="-parameters" />

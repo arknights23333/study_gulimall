@@ -1,0 +1,4 @@
+target/
+
+### 静态资源目录（模板资源，体积大）
+src/main/resources/static/

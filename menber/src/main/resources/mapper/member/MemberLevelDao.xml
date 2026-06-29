@@ -3,7 +3,6 @@
 
 <mapper namespace="com.member.dao.MemberLevelDao">
 
-	<!-- 可根据自己的需求，是否要使用 -->
     <resultMap type="com.member.entity.MemberLevelEntity" id="memberLevelMap">
         <result property="id" column="id"/>
         <result property="name" column="name"/>
@@ -17,5 +16,8 @@
         <result property="note" column="note"/>
     </resultMap>
 
+    <select id="getDefaultLevel" resultMap="memberLevelMap">
+        SELECT * FROM ums_member_level WHERE default_status = 1 LIMIT 1
+    </select>
 
 </mapper>

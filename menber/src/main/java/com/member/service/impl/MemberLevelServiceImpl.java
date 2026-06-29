@@ -26,4 +26,8 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelDao, MemberLe
         return new PageUtils(page);
     }
 
+    @Override
+    public MemberLevelEntity getDefaultLevel() {
+        return this.baseMapper.getDefaultLevel();
+    }
 }
