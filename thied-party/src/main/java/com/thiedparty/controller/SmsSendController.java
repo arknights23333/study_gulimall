@@ -20,12 +20,17 @@ public class SmsSendController {
     public R sendCode(@RequestParam("phone") String phone) {
         SendSmsVerifyCodeResponse resp = smsComponent.sendSmsCode(phone);
         SendSmsVerifyCodeResponseBody body = resp.getBody();
+        SendSmsVerifyCodeResponseBody.Model model = body.getModel();
         return R.ok()
                 .put("code", body.getCode())
                 .put("message", body.getMessage())
-                .put("bizId", body.getModel() != null ? body.getModel().getBizId() : null)
+                .put("success", body.getSuccess())
                 .put("requestId", body.getRequestId())
-                .put("success", body.getSuccess());
+                .put("accessDeniedDetail", body.getAccessDeniedDetail())
+                .put("bizId", model != null ? model.getBizId() : null)
+                .put("outId", model != null ? model.getOutId() : null)
+                .put("verifyCode", model != null ? model.getVerifyCode() : null)
+                .put("modelRequestId", model != null ? model.getRequestId() : null);
     }
 
     @GetMapping("/verifyCode")
@@ -33,10 +38,12 @@ public class SmsSendController {
                         @RequestParam("code") String code) {
         CheckSmsVerifyCodeResponse resp = smsComponent.verifyCode(phone, code);
         CheckSmsVerifyCodeResponseBody body = resp.getBody();
+        CheckSmsVerifyCodeResponseBody.Model model = body.getModel();
         return R.ok()
                 .put("code", body.getCode())
                 .put("message", body.getMessage())
-                .put("verifyResult", body.getModel() != null ? body.getModel().getVerifyResult() : null)
-                .put("success", body.getSuccess());
+                .put("success", body.getSuccess())
+                .put("accessDeniedDetail", body.getAccessDeniedDetail())
+                .put("verifyResult", model != null ? model.getVerifyResult() : null);
     }
 }

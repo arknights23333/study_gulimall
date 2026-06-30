@@ -15,7 +15,7 @@ public class SmsComponentTest {
     private SmsComponent smsComponent;
 
     /** 测试手机号，请填入你的手机号 */
-    private static final String TEST_PHONE = "18070153953";
+    private static final String TEST_PHONE = "17724585737";
 
     @Test
     public void testSendSmsCode() {

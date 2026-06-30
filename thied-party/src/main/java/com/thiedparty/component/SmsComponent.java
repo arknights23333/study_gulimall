@@ -8,21 +8,31 @@ import com.aliyun.sdk.service.dypnsapi20170525.models.CheckSmsVerifyCodeResponse
 import com.aliyun.sdk.service.dypnsapi20170525.models.SendSmsVerifyCodeRequest;
 import com.aliyun.sdk.service.dypnsapi20170525.models.SendSmsVerifyCodeResponse;
 import darabonba.core.client.ClientOverrideConfiguration;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import javax.annotation.PostConstruct;
 
 @Component
 public class SmsComponent {
 
-    @Value("${alibaba.cloud.access-key:}")
     private String accessKeyId;
-
-    @Value("${alibaba.cloud.secret-key:}")
     private String accessKeySecret;
 
     private static final String SIGN_NAME = "速通互联验证码";
     private static final String TEMPLATE_CODE = "100001";
     private static final String ENDPOINT = "dypnsapi.aliyuncs.com";
+
+    @PostConstruct
+    public void init() {
+        accessKeyId = System.getenv("OSS_ACCESS_KEY_ID");
+        accessKeySecret = System.getenv("OSS_ACCESS_KEY_SECRET");
+        if (accessKeyId == null || accessKeyId.isEmpty()) {
+            System.err.println("SmsComponent ERROR: OSS_ACCESS_KEY_ID is EMPTY!");
+        } else {
+            System.out.println("SmsComponent init: key=" + accessKeyId.substring(0, 6) + "***, secret="
+                    + (accessKeySecret != null && !accessKeySecret.isEmpty() ? "SET" : "EMPTY"));
+        }
+    }
 
     private AsyncClient buildClient() {
         StaticCredentialProvider provider = StaticCredentialProvider.create(
@@ -44,15 +54,16 @@ public class SmsComponent {
     public SendSmsVerifyCodeResponse sendSmsCode(String phone) {
         try (AsyncClient client = buildClient()) {
             SendSmsVerifyCodeRequest request = SendSmsVerifyCodeRequest.builder()
-                    .phoneNumber("86" + phone)
+                    .phoneNumber(phone)
                     .signName(SIGN_NAME)
                     .templateCode(TEMPLATE_CODE)
                     .templateParam("{\"code\":\"##code##\",\"min\":\"5\"}")
                     .build();
 
             SendSmsVerifyCodeResponse response = client.sendSmsVerifyCode(request).get();
-            System.out.println("短信发送结果 -> Code: " + response.getBody().getCode()
-                    + ", Msg: " + response.getBody().getMessage());
+            System.out.println("发送 -> Code: " + response.getBody().getCode()
+                    + ", Msg: " + response.getBody().getMessage()
+                    + ", RequestId: " + response.getBody().getRequestId());
             return response;
         } catch (Exception e) {
             System.err.println("短信发送异常: " + e.getMessage());
@@ -63,12 +74,12 @@ public class SmsComponent {
     public CheckSmsVerifyCodeResponse verifyCode(String phone, String code) {
         try (AsyncClient client = buildClient()) {
             CheckSmsVerifyCodeRequest request = CheckSmsVerifyCodeRequest.builder()
-                    .phoneNumber("86" + phone)
+                    .phoneNumber(phone)
                     .verifyCode(code)
                     .build();
 
             CheckSmsVerifyCodeResponse response = client.checkSmsVerifyCode(request).get();
-            System.out.println("验证码校验结果 -> Code: " + response.getBody().getCode()
+            System.out.println("校验 -> Code: " + response.getBody().getCode()
                     + ", Msg: " + response.getBody().getMessage());
             return response;
         } catch (Exception e) {
