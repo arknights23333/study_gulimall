@@ -3,6 +3,11 @@ thread:
   max-size: 50
   keep-alive-time: 10
 
+# 启用 Spring Session + Redis（配置类在 common 模块）
+gulimall:
+  session:
+    enabled: true
+
 spring:
   session:
     store-type: redis

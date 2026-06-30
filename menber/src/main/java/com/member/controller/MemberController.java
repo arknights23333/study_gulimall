@@ -1,6 +1,7 @@
 package com.member.controller;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
@@ -114,7 +115,15 @@ public class MemberController {
             return R.error(BizCodeEnume.LOGINACCT_PASSWORD_INVAILD_EXCEPTION.getCode(),
                     BizCodeEnume.LOGINACCT_PASSWORD_INVAILD_EXCEPTION.getMsg());
         }
-        return R.ok().put("entity", entity);
+        // 返回 Map（跨模块友好，auth/cart 等模块不需要依赖 MemberEntity 的 Class）
+        Map<String, Object> member = new HashMap<>();
+        member.put("id", entity.getId());
+        member.put("username", entity.getUsername());
+        member.put("nickname", entity.getNickname());
+        member.put("mobile", entity.getMobile());
+        member.put("email", entity.getEmail());
+        member.put("header", entity.getHeader());
+        return R.ok().put("member", member);
     }
 
     /**

@@ -26,8 +26,12 @@
 
         <ul class="hd_wrap_right">
         <li class="forel">
-        <a href="/javascript:;" class="link_login">你好,请登录</a>&nbsp;
-    <a href="/javascript:;" class="link_regist">免费注册</a>
+        <!-- 未登录 -->
+        <a th:if="${session.loginUser == null}" href="http://auth.gulimall.com/login.html" class="link_login">你好,请登录</a>&nbsp;
+        <a th:if="${session.loginUser == null}" href="http://auth.gulimall.com/reg.html" class="link_regist">免费注册</a>
+        <!-- 已登录 -->
+        <span th:if="${session.loginUser != null}" class="link_login">你好，[[${session.loginUser.nickname}]]</span>&nbsp;
+        <a th:if="${session.loginUser != null}" href="http://auth.gulimall.com/logout" class="link_regist">退出登录</a>
         </li>
         <li class="spacer"></li>
 

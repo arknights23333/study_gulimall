@@ -1,0 +1,3 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+com.common.config.GulimallRedisConfig,\
+com.common.config.GulimallSessionConfig

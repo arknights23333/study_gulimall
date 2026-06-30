@@ -23,8 +23,12 @@
 
 					</ul>
 					<ul class="header-right">
-						<li><a href="../登录页面\index.html" style="color: red;">你好，请登录</a></li>
-						<li><a href="../注册页面\index.html">免费注册</a></li>
+						<!-- 未登录 -->
+						<li th:if="${session.loginUser == null}"><a href="http://auth.gulimall.com/login.html" style="color: red;">你好，请登录</a></li>
+						<li th:if="${session.loginUser == null}"><a href="http://auth.gulimall.com/reg.html">免费注册</a></li>
+						<!-- 已登录 -->
+						<li th:if="${session.loginUser != null}"><span style="color: red;">你好，[[${session.loginUser.nickname}]]</span></li>
+						<li th:if="${session.loginUser != null}"><a href="http://auth.gulimall.com/logout">退出登录</a></li>
 						<li class="spacer"></li>
 						<li><a href="">我的订单</a></li>
 						<li class="spacer"></li>
@@ -52,10 +56,10 @@
 						<input type="button" value="搜索" class="one_right_btn">
 					</div>
 				</div>
-				<div class="one_search_load" th:if="${userId}==null">
+				<div class="one_search_load" th:if="${session.loginUser == null}">
 					<img src="./img/shop_07.jpg" class="one_load_wraing">
 					<span>您还没有登录！登录后购物车的商品将保存到您账号中</span>
-					<a href="#"><input type="button" onclick="login()" value="立即登录" class="one_load_btn"></a>
+					<a href="http://auth.gulimall.com/login.html"><input type="button" value="立即登录" class="one_load_btn"></a>
 				</div>
 			</div>
 		</div>

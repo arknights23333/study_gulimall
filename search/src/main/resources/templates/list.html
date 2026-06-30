@@ -79,11 +79,19 @@
             </div>
         </b>
         <ul>
-            <li>
-                <a href="#" class="li_2">你好，请登录</a>
+            <!-- 未登录 -->
+            <li th:if="${session.loginUser == null}">
+                <a href="http://auth.gulimall.com/login.html" class="li_2">你好，请登录</a>
             </li>
-            <li>
-                <a href="#">免费注册</a>
+            <li th:if="${session.loginUser == null}">
+                <a href="http://auth.gulimall.com/reg.html">免费注册</a>
+            </li>
+            <!-- 已登录 -->
+            <li th:if="${session.loginUser != null}">
+                <span class="li_2">你好，[[${session.loginUser.nickname}]]</span>
+            </li>
+            <li th:if="${session.loginUser != null}">
+                <a href="http://auth.gulimall.com/logout">退出登录</a>
             </li>
             <span>|</span>
             <li>

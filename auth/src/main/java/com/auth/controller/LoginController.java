@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import org.springframework.validation.FieldError;
 
+import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
 import com.alibaba.fastjson.TypeReference;
 
@@ -99,7 +100,11 @@ public class LoginController {
     }
 
     @GetMapping("/login.html")
-    public String loginPage() {
+    public String loginPage(HttpSession session) {
+        // 已登录 → 跳回首页
+        if (session.getAttribute(AuthServerConstant.LOGIN_USER) != null) {
+            return "redirect:http://gulimall.com";
+        }
         return "login";
     }
 
@@ -110,17 +115,25 @@ public class LoginController {
 
     /**
      * 用户登录
+     * 登录成功后将用户信息放入 HttpSession，Spring Session 自动同步到 Redis。
      */
     @PostMapping("/login")
-    public String login(UserLoginVo vo, RedirectAttributes redirectAttributes) {
+    public String login(UserLoginVo vo, RedirectAttributes redirectAttributes,
+                        HttpSession session) {
+        // 已登录 → 跳回首页
+        if (session.getAttribute(AuthServerConstant.LOGIN_USER) != null) {
+            return "redirect:http://gulimall.com";
+        }
         // 远程调用 member 服务完成登录
         R login = memberFeignService.login(vo);
         if (login.getCode() == 0) {
-            // 成功，重定向到首页
+            // 成功 → 将用户信息存入 Session（Spring Session 自动同步到 Redis）
+            Map<String, Object> member = login.getData("member", new TypeReference<Map<String, Object>>() {});
+            session.setAttribute(AuthServerConstant.LOGIN_USER, member);
             return "redirect:http://gulimall.com";
         } else {
             Map<String, String> errors = new HashMap<>();
-            errors.put("msg", login.getData("msg", new TypeReference<String>(){}));
+            errors.put("msg", login.getData("msg", new TypeReference<String>() {}));
             redirectAttributes.addFlashAttribute("errors", errors);
             return "redirect:http://auth.gulimall.com/login.html";
         }

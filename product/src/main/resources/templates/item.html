@@ -57,8 +57,12 @@
 							</li>
 						</ul>
 						<ul class="header_ul_right">
-							<li style="border: 0;"><a href="../登录页面\index.html" class="aa">你好，请登录</a></li>
-							<li><a href="../注册页面\index.html" style="color: red;">免费注册</a> |</li>
+							<!-- 未登录 -->
+							<li th:if="${session.loginUser == null}" style="border: 0;"><a href="http://auth.gulimall.com/login.html" class="aa">你好，请登录</a></li>
+							<li th:if="${session.loginUser == null}"><a href="http://auth.gulimall.com/reg.html" style="color: red;">免费注册</a> |</li>
+							<!-- 已登录 -->
+							<li th:if="${session.loginUser != null}" style="border: 0;"><span class="aa">你好，[[${session.loginUser.nickname}]]</span></li>
+							<li th:if="${session.loginUser != null}"><a href="http://auth.gulimall.com/logout">退出登录</a> |</li>
 							<li><a href="javascript:;" class="aa">我的订单</a> |</li>
  
 						</ul>

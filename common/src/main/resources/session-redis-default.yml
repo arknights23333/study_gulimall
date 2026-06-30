@@ -1,0 +1,26 @@
+# ==========================================
+# Spring Session + Redis 启用配置（复制到需要 Session 共享的模块）
+# ==========================================
+
+# 启用 Session
+gulimall:
+  session:
+    enabled: true
+
+# Redis 连接（也可以放到 Nacos 配置中心统一管理）
+spring:
+  redis:
+    host: 10.178.44.14
+    port: 6379
+    timeout: 5000ms
+    jedis:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+# Session 配置
+server:
+  servlet:
+    session:
+      timeout: 30m

@@ -1,0 +1,9 @@
+# ==========================================
+# 不需要 Redis 的模块复制此配置，防止启动时连接 Redis 失败
+# ==========================================
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration

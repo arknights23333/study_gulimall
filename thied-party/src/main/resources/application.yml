@@ -2,6 +2,8 @@ server:
   port: 30000
 
 spring:
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
   cloud:
     nacos:
       discovery:
