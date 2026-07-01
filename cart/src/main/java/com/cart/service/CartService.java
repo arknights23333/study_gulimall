@@ -3,6 +3,7 @@ package com.cart.service;
 import com.cart.vo.Cart;
 import com.cart.vo.CartItem;
 
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 public interface CartService {
@@ -37,4 +38,9 @@ public interface CartService {
      * @param skuId 要删除的商品ID
      */
     void deleteItem(Long skuId);
+
+    /**
+     * 获取当前用户购物车中选中的商品项
+     */
+    List<CartItem> getUserCartItems();
 }

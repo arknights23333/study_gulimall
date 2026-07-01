@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 @Controller
@@ -95,6 +96,14 @@ public class CartController {
     public String deleteItem(@RequestParam("skuId") Long skuId) {
         cartService.deleteItem(skuId);
         return "redirect:http://localhost:40000/cart.html";
+    }
+
+    /**
+     * 获取当前用户购物车中选中的商品项（供订单服务远程调用）
+     */
+    @GetMapping("/currentUserCartItems")
+    public List<CartItem> getCurrentUserCartItems() {
+        return cartService.getUserCartItems();
     }
 
 }

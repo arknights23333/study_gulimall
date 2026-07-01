@@ -15,6 +15,7 @@ import org.springframework.data.redis.core.BoundHashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -193,6 +194,33 @@ public class CartServiceImpl implements CartService {
             return collect;
         }
         return null;
+    }
+
+    /**
+     * 获取当前用户购物车中选中的商品项（供订单服务远程调用）
+     * 只返回已登录用户、已勾选的商品，并更新为最新价格
+     */
+    @Override
+    public List<CartItem> getUserCartItems() {
+        UserInfoTo userInfoTo = CartInterceptor.threadLocal.get();
+        if (userInfoTo.getUserId() == null) {
+            return null;
+        }
+        String cartKey = CART_PREFIX + userInfoTo.getUserId();
+        List<CartItem> cartItems = getCartItems(cartKey);
+        if (cartItems == null) {
+            return null;
+        }
+        // 获取所有被选中的购物项，并更新为最新价格
+        List<CartItem> collect = cartItems.stream()
+                .filter(CartItem::getCheck)
+                .map(item -> {
+                    BigDecimal price = productFeignService.getPrice(item.getSkuId());
+                    item.setPrice(price);
+                    return item;
+                })
+                .collect(Collectors.toList());
+        return collect;
     }
 
     /**

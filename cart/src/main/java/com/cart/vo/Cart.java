@@ -56,7 +56,7 @@ public class Cart {
     }
 
     /**
-     * 商品总价 = 所有购物项总价之和
+     * 商品总价 = 所有选中购物项总价之和
      */
     public BigDecimal getTotalAmount() {
         if (items == null || items.isEmpty()) {
@@ -64,7 +64,9 @@ public class Cart {
         }
         BigDecimal total = BigDecimal.ZERO;
         for (CartItem item : items) {
-            total = total.add(item.getTotalPrice());
+            if (item.getCheck()) {
+                total = total.add(item.getTotalPrice());
+            }
         }
         return total;
     }

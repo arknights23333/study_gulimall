@@ -3,6 +3,7 @@ package com.order.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.common.utils.PageUtils;
 import com.order.entity.OrderEntity;
+import com.order.vo.OrderConfirmVo;
 
 import java.util.Map;
 
@@ -16,5 +17,10 @@ import java.util.Map;
 public interface OrderService extends IService<OrderEntity> {
 
     PageUtils queryPage(Map<String, Object> params);
+
+    /**
+     * 确认订单 —— 获取订单确认页所需数据
+     */
+    OrderConfirmVo confirmOrder();
 }
 

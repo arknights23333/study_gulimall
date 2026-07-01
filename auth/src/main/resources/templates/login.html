@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html xmlns:th="http://www.thymeleaf.org">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="stylesheet" type="text/css" href="JD_sass/JD1.css" />
@@ -53,7 +53,7 @@
 					</p>
 				</div>
 				<div class="si_bom1 tab" style="display: none;">
-					<div class="error">
+					<div class="error" th:if="${session.msg}" th:text="${session.msg}" style="display:block;">
 						<div></div>
 						请输入账户名和密码
 					</div>

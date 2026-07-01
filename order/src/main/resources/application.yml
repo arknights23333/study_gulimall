@@ -1,6 +1,9 @@
+thread:
+  core-size: 20
+  max-size: 50
+  keep-alive-time: 10
+
 spring:
-  autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
   datasource:
     username: root
     password: root
@@ -18,10 +21,23 @@ spring:
     publisher-returns: true
     template:
       mandatory: true
+  # Redis 配置
+  redis:
+    host: localhost
+    port: 6379
+    password: 123456
+  # Spring Session 存储到 Redis
+  session:
+    store-type: redis
   cloud:
     nacos:
       discovery:
         server-addr: 127.0.0.1:8848
+
+# 启用 Spring Session + Redis 分布式会话（配置类在 common 模块）
+gulimall:
+  session:
+    enabled: true
 
 mybatis-plus:
   mapper-locations: classpath:/mapper/**/*.xml
