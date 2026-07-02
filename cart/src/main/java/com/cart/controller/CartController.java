@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -101,6 +102,7 @@ public class CartController {
     /**
      * 获取当前用户购物车中选中的商品项（供订单服务远程调用）
      */
+    @ResponseBody
     @GetMapping("/currentUserCartItems")
     public List<CartItem> getCurrentUserCartItems() {
         return cartService.getUserCartItems();

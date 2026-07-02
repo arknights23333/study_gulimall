@@ -4,8 +4,11 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.common.utils.PageUtils;
 import com.order.entity.OrderEntity;
 import com.order.vo.OrderConfirmVo;
+import com.order.vo.OrderSubmitVo;
+import com.order.vo.SubmitOrderResponseVo;
 
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 /**
  * 订单
@@ -21,6 +24,8 @@ public interface OrderService extends IService<OrderEntity> {
     /**
      * 确认订单 —— 获取订单确认页所需数据
      */
-    OrderConfirmVo confirmOrder();
+    OrderConfirmVo confirmOrder() throws ExecutionException, InterruptedException;
+
+    SubmitOrderResponseVo submitOrder(OrderSubmitVo vo);
 }
 

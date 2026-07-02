@@ -7,6 +7,13 @@
 		<link rel="stylesheet" type="text/css" href="/confirm/css/JD2.css" />
 
 		<title></title>
+		<style>
+			.addr-item { cursor: pointer; }
+			.addr-item:hover p { border-color: #ff6666 !important; }
+			.addr-item.active p { border: 2px solid red !important; }
+			.pay-type-item { cursor: pointer; }
+			.pay-type-item.active { color: red; font-weight: bold; }
+		</style>
 	</head>
 
 	<body>
@@ -588,6 +595,7 @@
 			<!--</div>-->
 		<!--</div>-->
 		<!--主体部分-->
+		<form action="/submitOrder" method="post" id="orderForm">
 		<p class="p1">填写并核对订单信息</p>
 		<div class="section">
 			<!--收货人信息-->
@@ -596,34 +604,31 @@
 				<span>新增收货地址</span>
 			</div>
 
-			<!--地址-->
-			<div class="top-3">
-				<p>家里</p><span>齐天大圣  北京市  昌平区城区晨曦小区-16号楼 吉利大学  150****2245</span>
+		<!--地址（全部渲染，默认显示第一个，点击切换高亮）-->
+		<th:block th:if="${not #lists.isEmpty(orderConfirmData.address)}">
+			<div class="addr-list">
+				<div th:each="addr,iterStat : ${orderConfirmData.address}" 
+					 class="top-3 addr-item"
+					 th:classappend="${iterStat.first ? 'active' : ''}"
+					 th:style="${iterStat.first ? '' : 'display:none;'}"
+					 th:attr="data-id=${addr.id},data-index=${iterStat.index}">
+					<p th:text="${addr.name}">家里</p>
+					<span th:text="${addr.province + '  ' + addr.city + '  ' + addr.region + '  ' + addr.detailAddress + '  ' + addr.name + '  ' + addr.phone}">齐天大圣  北京市  昌平区城区晨曦小区-16号楼 吉利大学  150****2245</span>
+				</div>
 			</div>
-			<p class="p2">更多地址︾</p>
+			<p class="p2 addr-more" th:if="${orderConfirmData.address.size() > 1}">更多地址︾</p>
+		</th:block>
+		<div class="top-3" th:if="${#lists.isEmpty(orderConfirmData.address)}">
+			<p>暂无收货地址</p><span>请先添加收货地址</span>
+		</div>
 			<div class="hh1"></div>
-		<!--********************************************************************************************-->
-		<!--谷粒学院自提-->
-		<div class="top-4">
-			<p>谷粒学院自提</p>
-			<p>省运费·无续重·随时取</p>
-			<p class="xiang">详情</p>
-		</div>
 
-		<!--地址-->
-		<div class="top-5">
-			<p>北京昌平区</p><span>北京市  昌平区城区晨曦小区-16号楼 吉利大学  齐天大圣 150****2245</span><img src="/confirm/img/09.png" /><span>距收货人0米</span>
-			<p class="p3">距离最近</p><span class="xiu">修改自提点</span>
-		</div>
-		<div class="hh1"></div>
+	<!--支付方式-->
+	<h4 class="h4">支付方式</h4>
 
-		<!--支付方式-->
-		<h4 class="h4">支付方式</h4>
-
-		<div class="top-6">
-			<p>货到付款</p>
-			<p><span>惠</span>在线支付</p>
-		</div>
+	<div class="top-6">
+		<p class="pay-type-item active" data-type="1"><span>惠</span>在线支付</p>
+	</div>
 		<div class="hh1"></div>
 		<!--送货清单-->
 		<h4 class="h4" style="margin-top: 5px;">送货清单</h4>
@@ -662,19 +667,30 @@
 			</div>
 			<div class="to_right">
 				<h5>商家：谷粒学院自营</h5>
-				<div><button>换购</button><span>已购满20.00元，再加49.90元，可返回购物车领取赠品</span></div>
-				<!--图片-->
-				<div class="yun1">
-					<img src="/confirm/img/im_03.png" class="yun"/>
-					<div class="mi">
-						<p>小米（MI）小米手环2 智能运动 心率检测 来 <span style="color: red;"> ￥ 149.00</span> <span> x1 </span> <span>有货</span></p>
-						<p>电提醒 久坐提醒 LED显示器 时间显示 防水记 <span>0.095kg</span></p>
-						<p class="tui-1"><img src="/confirm/img/i_07.png" />支持7天无理由退货</p>
+				<!--图片（动态渲染每个购物项）-->
+				<th:block th:each="item : ${orderConfirmData.items}">
+					<div class="yun1">
+						<img th:src="${item.image}" class="yun" style="width:80px;height:80px;"/>
+						<div class="mi">
+							<p>
+								<span th:text="${item.title}">小米（MI）小米手环2 智能运动 心率检测 来</span>
+								<span style="color: red;" th:text="'  ￥ ' + ${#numbers.formatDecimal(item.price, 0, 2)}"> ￥ 149.00</span>
+								<span th:text="' x' + ${item.count}"> x1</span>
+								<span th:if="${item.hasStock}" style="color:#5cb85c">有货</span>
+								<span th:unless="${item.hasStock}" style="color:#d9534f">无货</span>
+							</p>
+							<p>
+								<span th:each="attr : ${item.skuAttr}" th:text="${attr + '  '}">电提醒 久坐提醒 LED显示器 时间显示 防水记</span>
+								<span th:if="${item.weight != null}" style="color:#999999;font-size:12px;" th:text="${#numbers.formatDecimal(item.weight, 0, 2) + 'kg'}">0.095kg</span>
+							</p>
+							<p class="tui-1"><img src="/confirm/img/i_07.png" />支持7天无理由退货</p>
+						</div>
 					</div>
+					<th:block th:if="${!itemStat.last}"><div class="hh1"></div></th:block>
+				</th:block>
+				<div th:if="${#lists.isEmpty(orderConfirmData.items)}">
+					<p style="text-align:center;padding:20px;">暂无商品</p>
 				</div>
-
-				<div class="hh1"></div>
-				<p>退换无忧 <span class="money">￥ 0.00</span></p>
 			</div>
 		</div>
 		<div class="bto">
@@ -706,9 +722,9 @@
 		<div class="xia">
 			<div class="qian">
 				<p class="qian_y">
-					<span>1</span>
+					<span th:text="${orderConfirmData.count}">1</span>
 					<span>件商品，总商品金额：</span>
-					<span class="rmb">￥28.90</span>
+					<span class="rmb" th:text="'￥' + ${#numbers.formatDecimal(orderConfirmData.total, 0, 2)}">￥28.90</span>
 				</p>
 				<p class="qian_y">
 					<span>返现：</span>
@@ -716,7 +732,7 @@
 				</p>
 				<p class="qian_y">
 					<span>运费： </span>
-					<span class="rmb"> &nbsp ￥0.00</span>
+					<span class="rmb" id="fareDisplay"> &nbsp ￥0.00</span>
 				</p>
 				<p class="qian_y">
 					<span>服务费： </span>
@@ -730,12 +746,24 @@
 			</div>
 
 			<div class="yfze">
-				<p class="yfze_a"><span class="z">应付总额：</span><span class="hq">￥28.90</span></p>
-				<p class="yfze_b">寄送至： 北京 朝阳区 三环到四环之间 朝阳北路复兴国际大厦23层麦田房产 IT-中心研发二部 收货人：赵存权 188****5052</p>
+				<p class="yfze_a"><span class="z">应付总额：</span><span class="hq" th:text="'￥' + ${#numbers.formatDecimal(orderConfirmData.payPrice, 0, 2)}">￥28.90</span></p>
+			<p class="yfze_b" th:if="${not #lists.isEmpty(orderConfirmData.address)}">
+				寄送至：
+				<span id="addrSummary" th:with="addr=${orderConfirmData.address[0]}"
+					  th:text="${addr.province + ' ' + addr.city + ' ' + addr.region + ' ' + addr.detailAddress + '  收货人：' + addr.name + ' ' + addr.phone}">
+					北京 朝阳区 三环到四环之间 收货人：XXX 188****5052
+				</span>
+			</p>
 			</div>
-			<button class="tijiao" onclick="location.href='/pay.html'">提交订单</button>
+			<!-- 隐藏域：提交订单时携带 -->
+			<input type="hidden" name="addrId" id="addrId" th:value="${orderConfirmData.address[0].id}" />
+			<input type="hidden" name="payType" id="payType" value="1" />
+			<input type="hidden" name="orderToken" th:value="${orderConfirmData.orderToken}" />
+			<input type="hidden" name="payPrice" th:value="${orderConfirmData.payPrice}" />
+			<button class="tijiao" type="submit">提交订单</button>
 		</div>
 		</div>
+		</form>
 
 		<div class="headera">
 			<div class="Logo-tu">
@@ -966,6 +994,72 @@
                 },function(){
                     $('.h-r-1').css('display','none')
                 })
+
+                // ========== 地址选中高亮 ==========
+                var addrExpanded = false;
+                var addrItems = $('.addr-item');
+                var addrData = [];
+                addrItems.each(function() {
+                    addrData.push({
+                        id: $(this).data('id'),
+                        text: $(this).find('span').text()
+                    });
+                });
+
+                // 获取运费
+                function getFare(addrId) {
+                    $.get('/fare?addrId=' + addrId, function(res) {
+                        if (res && res.code === 0) {
+                            $('#fareDisplay').text(' ￥' + res.data.fare);
+                        }
+                    });
+                }
+
+                // 页面加载时请求运费
+                var defaultAddrId = $('#addrId').val();
+                if (defaultAddrId) {
+                    getFare(defaultAddrId);
+                }
+
+                // 更多地址：展开/收起
+                $('.addr-more').click(function() {
+                    if (!addrExpanded) {
+                        addrItems.show();
+                        $(this).text('收起地址︽');
+                        addrExpanded = true;
+                    } else {
+                        var activeItem = $('.addr-item.active');
+                        addrItems.hide();
+                        activeItem.show();
+                        $(this).text('更多地址︾');
+                        addrExpanded = false;
+                    }
+                });
+
+                // 点击地址项：选中高亮
+                addrItems.click(function() {
+                    var $this = $(this);
+                    var addrId = $this.data('id');
+                    // 移除所有高亮
+                    addrItems.removeClass('active').find('p').css('border-color', '');
+                    // 当前项高亮
+                    $this.addClass('active');
+                    $this.find('p').css('border-color', 'red');
+                    // 更新隐藏域
+                    $('#addrId').val(addrId);
+                    // 更新底部寄送信息
+                    $('#addrSummary').text($this.find('span').text());
+                    // 重新请求运费
+                    getFare(addrId);
+                    // 收起列表
+                    if (addrExpanded) {
+                        addrItems.hide();
+                        $this.show();
+                        $('.addr-more').text('更多地址︾');
+                        addrExpanded = false;
+                    }
+                });
+
             })
 
 

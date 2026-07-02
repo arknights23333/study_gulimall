@@ -1,9 +1,11 @@
 package com.order.feign;
 
+import com.common.utils.R;
 import com.order.vo.MemberAddressVo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.util.List;
 
@@ -18,4 +20,10 @@ public interface MemberFeignService {
      */
     @GetMapping("/member/memberreceiveaddress/{memberId}/addresses")
     List<MemberAddressVo> getAddress(@PathVariable("memberId") Long memberId);
+
+    /**
+     * 根据地址ID查询收货地址信息
+     */
+    @RequestMapping("/member/memberreceiveaddress/info/{id}")
+    R info(@PathVariable("id") Long id);
 }

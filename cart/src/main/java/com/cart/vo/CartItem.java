@@ -13,6 +13,8 @@ public class CartItem {
     private BigDecimal price;
     private Integer count;
     private BigDecimal totalPrice;
+    private boolean hasStock = true;
+    private BigDecimal weight;
 
     public Long getSkuId() {
         return skuId;
@@ -82,6 +84,22 @@ public class CartItem {
 
     public void setTotalPrice(BigDecimal totalPrice) {
         this.totalPrice = totalPrice;
+    }
+
+    public boolean getHasStock() {
+        return hasStock;
+    }
+
+    public void setHasStock(boolean hasStock) {
+        this.hasStock = hasStock;
+    }
+
+    public BigDecimal getWeight() {
+        return weight;
+    }
+
+    public void setWeight(BigDecimal weight) {
+        this.weight = weight;
     }
 
 }

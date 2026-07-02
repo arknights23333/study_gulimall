@@ -13,4 +13,5 @@ public class SkuInfoVo {
     private String skuSubtitle;
     private BigDecimal price;
     private String skuDefaultImg;
+    private BigDecimal weight;
 }

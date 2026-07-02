@@ -1,6 +1,7 @@
 package com.ware.service.impl;
 
 import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
 import java.util.Map;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -12,6 +13,8 @@ import org.apache.commons.lang.StringUtils;
 import com.ware.dao.WareInfoDao;
 import com.ware.entity.WareInfoEntity;
 import com.ware.service.WareInfoService;
+import com.ware.vo.FareVo;
+import com.ware.vo.MemberAddressVo;
 
 
 @Service("wareInfoService")
@@ -32,6 +35,16 @@ public class WareInfoServiceImpl extends ServiceImpl<WareInfoDao, WareInfoEntity
         );
 
         return new PageUtils(page);
+    }
+
+    @Override
+    public FareVo getFare(Long addrId) {
+        FareVo fareVo = new FareVo();
+        MemberAddressVo addressVo = new MemberAddressVo();
+        addressVo.setId(addrId);
+        fareVo.setAddress(addressVo);
+        fareVo.setFare(new BigDecimal("10"));
+        return fareVo;
     }
 
 }
