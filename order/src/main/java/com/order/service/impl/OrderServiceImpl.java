@@ -4,9 +4,12 @@ import com.alibaba.fastjson.TypeReference;
 import com.common.utils.R;
 import com.order.feign.CartFeignService;
 import com.order.feign.MemberFeignService;
+import com.order.feign.ProductFeignService;
 import com.order.feign.WmsFeignService;
 import com.order.interceptor.LoginUserInterceptor;
 import com.order.vo.*;
+import com.common.exception.BizCodeEnume;
+import com.common.exception.BizException;
 import com.common.to.MemberRespVo;
 import com.common.to.IdWorker;
 import com.order.to.OrderCreateTo;
@@ -18,7 +21,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +33,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
@@ -39,6 +46,7 @@ import com.common.utils.Query;
 
 import com.order.dao.OrderDao;
 import com.order.entity.OrderEntity;
+import com.order.service.OrderItemService;
 import com.order.service.OrderService;
 
 
@@ -50,6 +58,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
 
     @Autowired
     CartFeignService cartFeignService;
+
+    @Autowired
+    OrderItemService orderItemService;
+
+    @Autowired
+    ProductFeignService productFeignService;
 
     @Autowired
     WmsFeignService wmsFeignService;
@@ -134,12 +148,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
 
         return confirmVo;
     }
-
+    @Transactional
     @Override
     public SubmitOrderResponseVo submitOrder(OrderSubmitVo vo) {
         SubmitOrderResponseVo response = new SubmitOrderResponseVo();
         MemberRespVo memberRespVo = LoginUserInterceptor.loginUser.get();
-
+        response.setCode(0);
         // 1、验证令牌【令牌的对比和删除必须保证原子性】
         // 0-令牌失败  1-删除成功
         String script = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
@@ -154,11 +168,44 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
             response.setCode(1);
             return response;
         } else {
-            // 令牌验证成功，保存 submitVo 到 ThreadLocal 并创建订单
+            // 令牌验证成功
+            // 下单：去创建订单，验令牌，验价格，锁库存 ...
+            // 1、创建订单、订单项等信息
             submitVoThreadLocal.set(vo);
-            OrderCreateTo createTo = createOrder();
-            response.setCode(0);
-            return response;
+            OrderCreateTo order = createOrder();
+            // 2、验价
+            BigDecimal payAmount = order.getOrder().getPayAmount();
+            BigDecimal payPrice = vo.getPayPrice();
+            if (Math.abs(payAmount.subtract(payPrice).doubleValue()) < 0.01) {
+                // 金额对比通过
+                // 3、保存订单
+                saveOrder(order);
+                // 4、库存锁定，只要有异常回滚订单数据
+                // 订单号，所有订单项(skuId, skuName, num)
+                WareSkuLockVo lockVo = new WareSkuLockVo();
+                lockVo.setOrderSn(order.getOrder().getOrderSn());
+                List<OrderItemVo> locks = order.getOrderItems().stream().map(item -> {
+                    OrderItemVo itemVo = new OrderItemVo();
+                    itemVo.setSkuId(item.getSkuId());
+                    itemVo.setCount(item.getSkuQuantity());
+                    itemVo.setTitle(item.getSkuName());
+                    return itemVo;
+                }).collect(Collectors.toList());
+                lockVo.setLocks(locks);
+                //调用锁库存
+                R r = wmsFeignService.orderLockStock(lockVo);
+                if (r.getCode() == 0) {
+                    //锁成功了
+                    response.setOrder(order.getOrder());
+                    return response;
+                } else {
+                    //锁定失败，抛异常触发 @Transactional 回滚，防止订单残留
+                    throw new BizException(BizCodeEnume.NO_STOCK_EXCEPTION);
+                }
+            } else {
+                response.setCode(2);
+                return response;
+            }
         }
     }
 
@@ -172,7 +219,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
         // 2、创建订单主实体
         OrderEntity orderEntity = buildOrder(orderSn);
         // 3、获取所有订单项
-        List<OrderItemEntity> itemEntities = buildOrderItems();
+        List<OrderItemEntity> itemEntities = buildOrderItems(orderSn);
+        // 4、计算价格、积分等相关
+        computePrice(orderEntity, itemEntities);
         createTo.setOrder(orderEntity);
         createTo.setOrderItems(itemEntities);
         return createTo;
@@ -211,11 +260,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
     /**
      * 构建所有订单项
      */
-    private List<OrderItemEntity> buildOrderItems() {
+    private List<OrderItemEntity> buildOrderItems(String orderSn) {
         List<OrderItemVo> currentUserCartItems = cartFeignService.getCurrentUserCartItems();
         if (currentUserCartItems != null && !currentUserCartItems.isEmpty()) {
             return currentUserCartItems.stream()
-                    .map(this::buildOrderItem)
+                    .map(cartItem -> buildOrderItem(cartItem, orderSn))
                     .collect(Collectors.toList());
         }
         return null;
@@ -224,9 +273,83 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
     /**
      * 构建单个订单项
      */
-    private OrderItemEntity buildOrderItem(OrderItemVo cartItem) {
+    private OrderItemEntity buildOrderItem(OrderItemVo cartItem, String orderSn) {
         OrderItemEntity itemEntity = new OrderItemEntity();
+        // 1、订单信息：订单号
+        itemEntity.setOrderSn(orderSn);
+        // 2、商品的SPU信息
+        Long skuId = cartItem.getSkuId();
+        R r = productFeignService.getSpuInfoBySkuId(skuId);
+        SpuInfoVo data = r.getData(new TypeReference<SpuInfoVo>() {
+        });
+        itemEntity.setSpuId(data.getId());
+        itemEntity.setSpuBrand(data.getBrandId().toString());
+        itemEntity.setSpuName(data.getSpuName());
+        itemEntity.setCategoryId(data.getCatalogId());
+        // 3、商品的SKU信息
+        itemEntity.setSkuId(cartItem.getSkuId());
+        itemEntity.setSkuName(cartItem.getTitle());
+        itemEntity.setSkuPic(cartItem.getImage());
+        itemEntity.setSkuPrice(cartItem.getPrice());
+        String skuAttr = StringUtils.collectionToDelimitedString(cartItem.getSkuAttr(), ";");
+        itemEntity.setSkuAttrsVals(skuAttr);
+        itemEntity.setSkuQuantity(cartItem.getCount());
+        // 4、优惠信息[不做]
+        // 5、积分信息
+        itemEntity.setGiftGrowth(cartItem.getPrice().multiply(new BigDecimal(cartItem.getCount().toString())).intValue());
+        itemEntity.setGiftIntegration(cartItem.getPrice().multiply(new BigDecimal(cartItem.getCount().toString())).intValue());
+        // 6、订单项的价格信息
+        itemEntity.setPromotionAmount(new BigDecimal("0"));
+        itemEntity.setCouponAmount(new BigDecimal("0"));
+        itemEntity.setIntegrationAmount(new BigDecimal("0"));
+        // 当前订单项的实际金额 = 原价 - 各种优惠
+        BigDecimal orign = itemEntity.getSkuPrice().multiply(new BigDecimal(itemEntity.getSkuQuantity().toString()));
+        BigDecimal subtract = orign.subtract(itemEntity.getCouponAmount())
+                .subtract(itemEntity.getPromotionAmount())
+                .subtract(itemEntity.getIntegrationAmount());
+        itemEntity.setRealAmount(subtract);
         return itemEntity;
+    }
+
+    /**
+     * 计算订单价格
+     */
+    private void computePrice(OrderEntity orderEntity, List<OrderItemEntity> itemEntities) {
+        BigDecimal total = new BigDecimal("0.0");
+        BigDecimal coupon = new BigDecimal("0.0");
+        BigDecimal integration = new BigDecimal("0.0");
+        BigDecimal promotion = new BigDecimal("0.0");
+        BigDecimal giftIntegration = new BigDecimal("0.0");
+        BigDecimal giftGrowth = new BigDecimal("0.0");
+        // 订单的总额，叠加每一个订单项的总额信息
+        for (OrderItemEntity entity : itemEntities) {
+            coupon = coupon.add(entity.getCouponAmount());
+            integration = integration.add(entity.getIntegrationAmount());
+            promotion = promotion.add(entity.getPromotionAmount());
+            total = total.add(entity.getRealAmount());
+            giftIntegration = giftIntegration.add(new BigDecimal(entity.getGiftIntegration().toString()));
+            giftGrowth = giftGrowth.add(new BigDecimal(entity.getGiftGrowth().toString()));
+        }
+        // 1、订单价格相关
+        orderEntity.setTotalAmount(total);
+        // 应付总额 = 商品总额 + 运费
+        orderEntity.setPayAmount(total.add(orderEntity.getFreightAmount()));
+        orderEntity.setPromotionAmount(promotion);
+        orderEntity.setIntegrationAmount(integration);
+        orderEntity.setCouponAmount(coupon);
+        // 2、积分、成长值
+        orderEntity.setIntegration(giftIntegration.intValue());
+        orderEntity.setGrowth(giftGrowth.intValue());
+        orderEntity.setDeleteStatus(0);
+    }
+
+    private void saveOrder(OrderCreateTo order) {
+        OrderEntity orderEntity = order.getOrder();
+        orderEntity.setModifyTime(new Date());
+        this.save(orderEntity);
+
+        List<OrderItemEntity> orderItems = order.getOrderItems();
+        orderItemService.saveBatch(orderItems);
     }
 
 }

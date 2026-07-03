@@ -5,6 +5,8 @@ import com.common.utils.PageUtils;
 import com.ware.entity.WareSkuEntity;
 
 import com.common.to.SkuHasStockVo;
+import com.ware.vo.LockStockResult;
+import com.ware.vo.WareSkuLockVo;
 import java.util.List;
 import java.util.Map;
 
@@ -19,5 +21,6 @@ public interface WareSkuService extends IService<WareSkuEntity> {
 
     PageUtils queryPage(Map<String, Object> params);
     List<SkuHasStockVo> getSkusHasStock(List<Long> skuIds);
+    boolean orderLockStock(WareSkuLockVo vo);
 }
 

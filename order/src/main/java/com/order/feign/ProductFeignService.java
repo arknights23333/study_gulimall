@@ -16,4 +16,10 @@ public interface ProductFeignService {
      */
     @GetMapping("/product/skuinfo/{skuId}/price")
     R getPrice(@PathVariable("skuId") Long skuId);
+
+    /**
+     * 根据 skuId 查询 spu 信息
+     */
+    @GetMapping("/product/spuinfo/skuId/{id}")
+    R getSpuInfoBySkuId(@PathVariable("id") Long skuId);
 }

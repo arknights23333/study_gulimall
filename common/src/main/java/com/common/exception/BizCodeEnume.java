@@ -6,6 +6,7 @@ public enum BizCodeEnume {
     VAILD_EXCEPTION(10001, "参数格式校验失败"),
     SMS_CODE_EXCEPTION(10002, "验证码获取频率太高，请稍后再试"),
     PRODUCT_UP_EXCEPTION(11000, "商品上架异常"),
+    NO_STOCK_EXCEPTION(21000, "库存不足"),
     PHONE_EXIST_EXCEPTION(15003, "手机号已存在"),
     USER_EXIST_EXCEPTION(15004, "用户名已存在"),
     LOGINACCT_PASSWORD_INVAILD_EXCEPTION(15005, "账号密码错误");

@@ -595,6 +595,11 @@
 			<!--</div>-->
 		<!--</div>-->
 		<!--主体部分-->
+		<!-- 下单失败提示 -->
+		<div th:if="${submitErrorMsg}" style="width:1200px;margin:10px auto;padding:12px 20px;background:#fff2f0;border:1px solid #ffccc7;border-radius:4px;color:#cf1322;font-size:14px;">
+			<strong>订单提交失败：</strong><span th:text="${submitErrorMsg}"></span>
+			<span style="color:#999;margin-left:16px;">（错误码：<span th:text="${submitErrorCode}"></span>）</span>
+		</div>
 		<form action="/submitOrder" method="post" id="orderForm">
 		<p class="p1">填写并核对订单信息</p>
 		<div class="section">

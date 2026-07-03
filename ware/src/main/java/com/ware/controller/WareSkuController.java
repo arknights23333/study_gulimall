@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.common.to.SkuHasStockVo;
+import com.common.exception.BizCodeEnume;
+import com.ware.exception.NoStockException;
+import com.ware.vo.LockStockResult;
+import com.ware.vo.WareSkuLockVo;
 import java.util.List;
 
 import com.ware.entity.WareSkuEntity;
@@ -94,6 +98,16 @@ public class WareSkuController {
     public R getSkusHasStock(@RequestBody List<Long> skuIds){
         List<SkuHasStockVo> vos = wareSkuService.getSkusHasStock(skuIds);
         return R.ok().put("data", vos);
+    }
+
+    @PostMapping("/lock/order")
+    public R orderLockStock(@RequestBody WareSkuLockVo vo) {
+        try {
+            Boolean stock = wareSkuService.orderLockStock(vo);
+            return R.ok().setData(stock);
+        } catch (NoStockException e) {
+            return R.error(BizCodeEnume.NO_STOCK_EXCEPTION.getCode(), BizCodeEnume.NO_STOCK_EXCEPTION.getMsg());
+        }
     }
 
 }

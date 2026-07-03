@@ -78,6 +78,15 @@ public class SpuInfoServiceImpl extends ServiceImpl<SpuInfoDao, SpuInfoEntity> i
     }
 
     @Override
+    public SpuInfoEntity getSpuInfoBySkuId(Long skuId) {
+        SkuInfoEntity sku = skuInfoService.getById(skuId);
+        if (sku == null) {
+            return null;
+        }
+        return this.getById(sku.getSpuId());
+    }
+
+    @Override
     public void upSpu(Long spuId) {
         SpuInfoEntity spu = this.getById(spuId);
         if (spu != null) {
