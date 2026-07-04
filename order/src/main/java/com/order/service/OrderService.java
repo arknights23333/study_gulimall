@@ -27,5 +27,10 @@ public interface OrderService extends IService<OrderEntity> {
     OrderConfirmVo confirmOrder() throws ExecutionException, InterruptedException;
 
     SubmitOrderResponseVo submitOrder(OrderSubmitVo vo);
+
+    /**
+     * 关闭订单
+     */
+    void closeOrder(String orderSn);
 }
 

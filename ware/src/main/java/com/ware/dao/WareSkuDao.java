@@ -29,4 +29,9 @@ public interface WareSkuDao extends BaseMapper<WareSkuEntity> {
      * @return 影响行数，>0 表示锁定成功
      */
     Long lockSkuStock(@Param("skuId") Long skuId, @Param("wareId") Long wareId, @Param("num") Integer num);
+
+    /**
+     * 解锁库存（原子操作，扣除 stock_locked）
+     */
+    void unlockStock(@Param("skuId") Long skuId, @Param("wareId") Long wareId, @Param("num") Integer num);
 }

@@ -34,4 +34,13 @@
           AND stock - stock_locked >= #{num}
     </update>
 
+    <!-- 解锁库存：扣除 stock_locked -->
+    <update id="unlockStock">
+        UPDATE `wms_ware_sku`
+        SET stock_locked = stock_locked - #{num}
+        WHERE sku_id = #{skuId}
+          AND ware_id = #{wareId}
+          AND stock_locked >= #{num}
+    </update>
+
 </mapper>

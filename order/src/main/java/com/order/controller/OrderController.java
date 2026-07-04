@@ -5,12 +5,14 @@ import java.util.Map;
 
 // import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.order.entity.OrderEntity;
 import com.order.service.OrderService;
 import com.common.utils.PageUtils;
@@ -52,6 +54,20 @@ public class OrderController {
 		OrderEntity order = orderService.getById(id);
 
         return R.ok().put("order", order);
+    }
+
+    /**
+     * 根据订单号查询订单状态
+     */
+    @GetMapping("/status/{orderSn}")
+    public R getOrderStatus(@PathVariable("orderSn") String orderSn) {
+        OrderEntity order = orderService.getOne(
+                new QueryWrapper<OrderEntity>().eq("order_sn", orderSn)
+        );
+        if (order != null) {
+            return R.ok().put("status", order.getStatus());
+        }
+        return R.error("订单不存在");
     }
 
     /**

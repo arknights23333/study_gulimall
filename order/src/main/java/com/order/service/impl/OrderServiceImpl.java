@@ -16,6 +16,7 @@ import com.order.to.OrderCreateTo;
 import com.order.enums.OrderStatusEnum;
 import com.order.entity.OrderItemEntity;
 import com.order.constant.OrderConstant;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -73,6 +74,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
 
     @Autowired
     StringRedisTemplate redisTemplate;
+
+    @Autowired
+    RabbitTemplate rabbitTemplate;
 
     private ThreadLocal<OrderConfirmVo> confirmVoThreadLocal = new ThreadLocal<>();
     private ThreadLocal<OrderSubmitVo> submitVoThreadLocal = new ThreadLocal<>();
@@ -197,6 +201,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
                 if (r.getCode() == 0) {
                     //锁成功了
                     response.setOrder(order.getOrder());
+                    // 发消息到延迟队列，30分钟后检查订单是否支付，未支付则自动关闭
+                    rabbitTemplate.convertAndSend("order-event-exchange",
+                            "order.create.order", order.getOrder().getOrderSn());
                     return response;
                 } else {
                     //锁定失败，抛异常触发 @Transactional 回滚，防止订单残留
@@ -350,6 +357,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, OrderEntity> impleme
 
         List<OrderItemEntity> orderItems = order.getOrderItems();
         orderItemService.saveBatch(orderItems);
+    }
+
+    @Override
+    public void closeOrder(String orderSn) {
+        // 查询当前订单的最新状态（不能直接用消息体，消息是下单时发的快照）
+        OrderEntity orderEntity = this.getOne(new QueryWrapper<OrderEntity>().eq("order_sn", orderSn));
+        if (orderEntity != null && orderEntity.getStatus() == OrderStatusEnum.CREATE_NEW.getCode()) {
+            // 关单
+            OrderEntity update = new OrderEntity();
+            update.setId(orderEntity.getId());
+            update.setStatus(OrderStatusEnum.CANCEL.getCode());
+            this.updateById(update);
+        }
     }
 
 }
